@@ -1,0 +1,10 @@
+# machine-local only: never committed
+# state ที่ผูกกับเครื่องนี้ (log, กำแพงที่ทดลอง, ของด่วน) ไม่ใช่ประวัติของร้าน
+# ถ้า commit มันเข้าไป: (1) path/เวลา/ชื่อเครื่องของเครื่องหนึ่งจะกลายเป็น "ข้อมูลร้าน" ของอีกเครื่อง
+# (2) `check-notes`/`check-permissions` จะอ่านไฟล์ที่ไม่ได้สะท้อนสภาพจริงของเครื่องที่กำลังรัน
+notes/
+scratch/
+inbox/weekly-log-*.md
+inbox/NEEDS-HUMAN-*.md
+
+# ใช้เมื่อ: setup.ps1 สร้าง $B\.gitignore — state ของเครื่องต้องไม่ถูก commit

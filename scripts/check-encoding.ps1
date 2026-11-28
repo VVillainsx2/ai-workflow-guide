@@ -1,0 +1,47 @@
+#Requires -Version 7.0
+[CmdletBinding()]
+param(
+  [string]$Repo = 'C:\dev\cafe-brain',
+  [string]$Guide = (Split-Path -Parent $PSScriptRoot),
+  [Parameter(Mandatory)][string]$Path
+)
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$PSDefaultParameterValues['*:Encoding'] = 'utf8NoBOM'
+
+try {
+  $root = if ([IO.Path]::IsPathRooted($Path)) { $Path } else { Join-Path $Repo $Path }
+  if (-not (Test-Path -LiteralPath $root)) {
+    'PRECONDITION path not found: ' + $root
+    'FAIL PRECONDITION path=' + $Path
+    exit 3
+  }
+
+  $strict = [Text.UTF8Encoding]::new($false, $true)
+  $files = @(Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.md' -Force |
+             Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' })
+  $bad = 0
+
+  foreach ($f in $files) {
+    $bytes = [IO.File]::ReadAllBytes($f.FullName)
+    $rel = if ($f.FullName.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) {
+      $f.FullName.Substring($root.Length).TrimStart('\', '/')
+    } else { $f.Name }
+    if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+      "FAIL encoding $rel : UTF-8 BOM (EF BB BF)"; $bad++; continue
+    }
+    if ($bytes.Length -ge 2 -and $bytes[0] -eq 0xFF -and $bytes[1] -eq 0xFE) {
+      "FAIL encoding $rel : UTF-16 LE BOM (FF FE)"; $bad++; continue
+    }
+    try { [void]$strict.GetString($bytes) }
+    catch { "FAIL encoding $rel : not valid UTF-8 bytes"; $bad++ }
+  }
+
+  "encoding files=$($files.Count) bad=$bad path=$Path"
+  if ($bad -gt 0) { "FAIL check-encoding $bad offending file(s)"; exit 1 }
+  'PASS check-encoding files=' + $files.Count
+  exit 0
+}
+catch {
+  "FAIL check-encoding unexpected: $($_.Exception.Message)"
+  exit 1
+}

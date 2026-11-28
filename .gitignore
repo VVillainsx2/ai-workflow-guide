@@ -1,0 +1,10 @@
+# สิ่งที่ห้ามเข้า git ของ repo คู่มือนี้
+# state ของเครื่อง (path ของ claude, heartbeat, log รัน) ต้องอยู่ที่ $S เท่านั้น
+.arena/
+node_modules/
+*.bak
+*.tmp
+
+# output ของ automation ที่ผูกกับเครื่องนี้
+inbox/weekly-log-*.md
+notes/claude-help-new.txt

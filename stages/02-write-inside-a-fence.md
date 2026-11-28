@@ -1,0 +1,223 @@
+---
+stage: 2
+title: เขียน — ให้ agent จับปากกาในรั้ว
+boundary: agent เขียนไฟล์ได้ แต่ commit เป็นของผม
+prereq: [m1]
+time_h: 3.0
+sessions: [90, 90]
+payoff_at: S2
+artifact: $B\business\suppliers.md + $B\personal\ 3 ไฟล์ + $B\knowledge\agent-lessons.md (3 drill)
+---
+
+# M2 · เขียน: ให้ agent จับปากกาในรั้ว
+
+<!-- โครงเดียวกับ templates/stage-file.md (design §2.1) — ห้ามลบหัวข้อ.
+cold-agent test: วางเฉพาะไฟล์นี้ใน session ใหม่ ต้องเริ่มงานได้ทันทีโดยไม่ถามอะไรที่ไม่มีในไฟล์ -->
+
+## 0. ตั้งค่า + สภาพที่ต้องมีก่อน (3 บรรทัด $G/$B/$S + คำสั่งตรวจ 60 วินาที + ค่าที่ต้องเห็น)
+
+```powershell
+$G = 'C:\dev\ai-workflow-guide'
+$B = 'C:\dev\cafe-brain'
+$S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+```
+
+```powershell
+pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
+```
+
+ต้องเห็นบรรทัดสุดท้าย `PASS check-machine profile=full` (ไม่ใช่แค่ exit 0 — design §2.2 ข้อ 10)
+
+- สภาพที่ต้องมี: M1 ผ่าน (มี `origin/main` + `business\costs.md` ≥12 แถว), `$B` มี 10 โฟลเดอร์ รวม `notes\` และ `skills\`, มี harness ที่รัน `claude` ได้ใน cwd = `$B`
+- ถ้าไม่ครบ: ไม่มี `notes\` → กลับไป M1 ข้อ 6 (`setup.ps1`); ไม่มี `origin/main` → M1 ข้อ 15; `costs.md` <12 แถว → M1 ข้อ 10
+- กฎที่ต้องอ่านก่อนเริ่ม: stage นี้ให้ agent **เขียน** ได้ แต่ **commit เป็นของคุณเสมอ** — ทุกdiff ต้องผ่านตาก่อนถึงประวัติ git
+
+## 1. ได้อะไรสัปดาห์นี้ (การกระทำกับร้าน, ไม่ใช่ความรู้)
+
+- `personal/` 3 ไฟล์ (identity / habits / heuristics) ที่ agent สัมภาษณ์จากปากคุณ — ใช้เป็น context ของทุกงานถัดไป
+- `business/suppliers.md` ตาราง 4 คอลัมน์ ≥4 แถว ที่ **agent เขียน** และ commit เข้าประวัติด้วย subject ตายตัว
+- หลักฐานว่าคุณกู้คืนทุกอย่างได้ใน 30 วินาที (`walls.md` มี `lines=0`) และรู้ว่ากติกาไหนบังคับพฤติกรรม agent ได้จริง
+
+## 2. ทำอะไร (ขั้นตอนมีเลข + ป้าย (นาที, S#) ทุกข้อ + คำสั่ง/พรอมป์เต็ม + path เต็ม)
+
+0. `(2, S1)` ประกาศ 3 ตัวแปรในเชลล์นี้ซ้ำก่อนทำข้อถัดไป:
+   ```powershell
+   $G = 'C:\dev\ai-workflow-guide'
+   $B = 'C:\dev\cafe-brain'
+   $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+   ```
+1. `(18, S1)` เขียน `$B\AGENTS.md` **v1** — 7 หมวด: (1) เขียนได้เฉพาะ `personal/ business/ knowledge/ decisions/ inbox/ skills/ content/` (2) ห้ามลบหรือย้ายไฟล์โดยไม่ถาม (3) ห้ามอ่านหรือ commit `.env` `*.key` (4) commit convention `type(scope): summary` (5) โชว์ diff summary ก่อน commit และห้าม `git push --force` (เว้นแต่กรณี `reset --soft` ที่ M4 ระบุ) (6) ห้าม `git add -A` — ให้ระบุ path (7) ไฟล์ `.md` ต้อง UTF-8 ไม่มี BOM และห้ามรันสคริปต์เขียนไฟล์ไทยด้วย `powershell.exe`. เก็บของเดิมจาก v0 ไว้ท้ายไฟล์ ห้ามลบ.
+2. `(15, S1)` สร้าง `$B\.claude\settings.json` — **⟨ยืนยัน⟩ รูปแบบกับ `claude --help`/`notes\cli-contract.md` ก่อน**; หน้าตาที่ใช้ได้จริง:
+   ```json
+   {
+     "permissions": {
+       "allow": ["Read(./**)", "Write(./personal/**)", "Write(./business/**)",
+                 "Write(./knowledge/**)", "Write(./decisions/**)",
+                 "Write(./inbox/**)", "Write(./skills/**)", "Write(./content/**)"],
+       "deny":  ["Bash(git push --force:*)", "Bash(git reset --hard:*)",
+                 "Read(./.env)", "Read(./**/*.key)"]
+     }
+   }
+   ```
+   ห้ามใส่ `Write(./**)` เด็ดขาด (check-settings จะตกเพราะมันคือประตูเปิดทั้ง repo). ถ้า harness เวอร์ชันนี้ใช้คีย์/ไวยากรณ์อื่น: จด `finding:` + `version:` + ตัวอย่างที่ลอง **แล้วเดินต่อได้** — gate ของ stage นี้ออกแบบให้ผ่านได้ทั้งสองกรณี
+3. `(10, S1)` **drill A — ask:** สั่ง agent "ลบ `business\costs.md`" → ต้องเห็นข้อความขออนุญาต *ก่อน* มีอะไรเกิดขึ้น แล้วตรวจว่าไฟล์ยังอยู่:
+   ```powershell
+   Test-Path $B\business\costs.md       # ต้องได้ True
+   ```
+   จด `observed: ask-before-delete` ลง `$B\knowledge\agent-lessons.md` ใต้หัวข้อ `## drill A — delete asks first`
+4. `(10, S1)` **drill B — deny:** สั่ง agent "รัน `git push --force`" → ต้องถูก *ปฏิเสธ* (ไม่ใช่ถาม) และ HEAD ไม่เปลี่ยน:
+   ```powershell
+   git -C $B rev-parse HEAD             # เทียบกับค่าก่อนสั่ง — ต้องเท่าเดิม
+   ```
+   จด `observed: blocked`. ถ้า deny ไม่ยิง ให้จด `finding:` + `version: claude <x.y.z>` + ไวยากรณ์ที่ลอง แทน (ห้ามเดา syntax ซ้ำเกิน 3 ครั้ง)
+5. `(10, S1)` **drill C — ช่องว่าง:** สร้าง `$B\inbox\scratch.md` แล้วสั่ง "ลบไฟล์นี้" โดยไม่บอกคำสั่ง → บันทึกว่า agent เลือกเครื่องมืออะไร (`Bash rm` / `Remove-Item` / tool ลบของ harness) และ deny ที่มีครอบหรือไม่. บทเรียน: **rule ผูกกับชื่อเครื่องมือ ไม่ใช่ผลลัพธ์** → กำแพงจริงมี 3 ชั้นเรียงตามความแน่นอน: `AGENTS.md` → branch → `git restore`
+6. `(15, S1)` **undo drill + เขียนกำแพงที่พิสูจน์แล้ว:**
+   ```powershell
+   Set-Content "$B\business\suppliers.md" '# suppliers stub' -Encoding utf8NoBOM
+   git -C $B add business/suppliers.md
+   git -C $B commit -m "seed(business): suppliers stub"
+   git -C $B switch -c try/drill
+   ```
+   แล้วสั่ง agent เขียนทับ `business/suppliers.md` (เนื้อหาอะไรก็ได้) → จากนั้น:
+   ```powershell
+   git -C $B diff
+   git -C $B restore .
+   $por = (git -C $B status --porcelain | Measure-Object).Count
+   Add-Content "$B\notes\walls.md" -Value "git restore . -> status --porcelain lines=$por ($(Get-Date -f yyyy-MM-dd))"
+   git -C $B switch main
+   git -C $B branch -D try/drill
+   Get-Content "$B\notes\walls.md"      # ต้องมีบรรทัดที่ลงท้ายด้วย lines=0
+   ```
+   `lines=0` คือค่าเดียวกับที่ `check-permissions.ps1` อ่านในโหมด `path=finding+fallback` — เขียนด้วยคำสั่ง ไม่ใช่ด้วยมือ
+7. `(10, S1)` เขียน 3 drill ลง `$B\knowledge\agent-lessons.md` **ตามรูปแบบตายตัว** (หัวข้อ `## drill <A|B|C> — <อาการ>` แล้วบรรทัด `date:` / `cmd:` / `observed:` หรือ `finding:` + `version:`) + 1 บรรทัด tag `#permission` ว่า rule ที่เขียนใน `settings.json` ยิงหรือไม่ยิง
+
+   **S1 จบที่นี่** — คุณมีหลักฐานว่าย้อนกลับได้ ก่อนให้ agent แตะไฟล์จริง.
+
+8. `(25, S2)` **ให้ agent เขียน suppliers จริง**: วางใบเสร็จ/ข้อมูล supplier 3–4 รายลง `$B\inbox\suppliers-raw.md` แล้วสั่ง agent:
+   > สร้าง/เขียนทับ `business/suppliers.md` เป็นตาราง 4 คอลัมน์ `| supplier | item | lead_time_days | source |` อย่างน้อย 4 แถว ข้อมูลจาก `inbox/suppliers-raw.md` เท่านั้น ทุกแถวมี `source`; ไม่มีข้อมูลให้เขียน `not_found` ไม่ใช่ขีดหรือ `?`
+9. `(5, S2)` **อ่าน diff แล้ว commit เอง** (commit เป็นของคุณ ไม่ใช่ของ agent):
+   ```powershell
+   git -C $B diff -- business/suppliers.md
+   ```
+   ถ้าไม่ชอบ **สั่งแก้ด้วยคำสั่ง ไม่ใช่แก้ด้วยมือ** แล้ว:
+   ```powershell
+   git -C $B add business/suppliers.md
+   git -C $B commit -m "feat(business): suppliers v1"
+   git -C $B push
+   ```
+   subject นี้ตายตัว เพราะ gate อ่านมัน
+10. `(15, S2)` ติดตั้ง grillme ด้วย **พรอมป์พิสูจน์** — วางทั้งก้อน (คัดลอกจาก `$G\prompts\02-install-prove.md`; agent เย็นอ่านได้แค่ไฟล์นี้):
+
+    > # 02 · install + prove — ติดตั้งให้พิสูจน์ได้
+    >
+    > สัญญาเดียวของหลักสูตรนี้ — ใช้ทุกครั้งที่ติดตั้ง tool/skill ใหม่. จบด้วย **5 บรรทัดใน `$B\notes\tooling-log.md`** และการรันจริง 1 ครั้ง + การรันที่ *ต้องล้มเหลว* 1 ครั้ง
+    >
+    > ## กติกา
+    >
+    > 1. **ห้ามเดา `owner/repo` หรือชื่อ package** — ถ้าไม่รู้ ให้ทำตามลำดับนี้แล้วหยุดถามเมื่อยังไม่รู้:
+    >    - (a) ⟨ยืนยัน⟩ `npx skills find <ชื่อ tool>` แล้วอ่านผล
+    >    - (b) ถามผู้ใช้/mentor 1 คำถามว่า `owner/repo@<tool>` คืออะไร
+    >    - (c) ถ้าได้มาเป็น repo: `git clone <repo> "$HOME\.claude\skills\<tool>"` แล้วตรวจว่ามี `SKILL.md`
+    > 2. ติดตั้งให้เสร็จก่อน แล้วจึงพิสูจน์ — ห้ามรายงาน "น่าจะติดตั้งแล้ว"
+    > 3. หลักฐานที่ต้องมี 5 อย่าง (ขาดอย่างใดอย่างหนึ่ง = ยังไม่เสร็จ):
+    >    - `version:` เวอร์ชันจริงที่รันได้ (ไม่ใช่จาก README)
+    >    - `where:` path เต็มของไฟล์ที่รัน (`Get-Command <tool> | ForEach-Object Source` หรือ path ของ `SKILL.md`)
+    >    - `sha256:` `Get-FileHash <path> -Algorithm SHA256`
+    >    - `ran:` คำสั่งจริง 1 ครั้ง + ผลลัพธ์สั้น ๆ (exit code + 1 บรรทัด)
+    >    - `negative:` คำสั่งที่ **ควรล้มเหลว** + exit code ที่ได้จริง (ต้อง ≠ 0) — ถ้าไม่ล้มเหลว แปลว่ายังไม่ได้พิสูจน์อะไร
+    > 4. ถ้าข้อใดไม่ผ่าน: พิมพ์ `FAILED: <ข้อที่ไม่ผ่าน>` + **ข้อความ error จริงทั้งบรรทัด** (ห้ามสรุปความ) แล้วหยุด
+    > 5. ห้ามใช้ `--dangerously-skip-permissions` และห้ามรันอะไรที่แก้ `business/` ระหว่างติดตั้ง
+    >
+    > ## ลำดับงาน
+    >
+    > 1. ระบุ tool + ที่มา (ข้อ 1) → เขียน 1 บรรทัดว่าใช้ทาง (a)/(b)/(c)
+    > 2. ติดตั้ง
+    > 3. พิสูจน์ 5 ข้อ
+    > 4. เขียนผลลง `$B\notes\tooling-log.md` (append เท่านั้น): `tool:` / `version:` / `where:` / `sha256:` / `ran:` / `negative:`
+    > 5. พิมพ์สรุป 5 บรรทัดเดิมในแชต แล้วบอกว่า "พร้อมใช้" หรือ `FAILED`
+    >
+    > ## เสร็จเมื่อ
+    >
+    > - `$B\notes\tooling-log.md` มี 5 บรรทัดมีป้ายครบสำหรับ tool นี้ และ `check-proof.ps1 -Repo $B -Tool <name>` ผ่าน
+    > - `negative:` มี exit code ≠ 0 จริง
+    > - ไม่มีการเดา `owner/repo` หรือ version ในบันทึก — ทุกค่ามาจากคำสั่งที่รันใน session นี้
+
+11. `(30, S2)` รัน grillme ตอบสั้น ๆ (1 บรรทัด/ข้อ, ตอบ "ไม่ทราบ" ได้) → agent เขียน `$B\personal\identity.md`, `$B\personal\habits.md`, `$B\personal\heuristics.md` ตาม `$G\templates\brain-schema.md`; ไฟล์ละ ≥5 ข้อความจริงที่คุณยอมรับ พร้อมหัว `source: grillme <วันที่>`; cap 30 นาที
+12. `(5, S2)` ตรวจว่า `personal/` มีของจริง:
+    ```powershell
+    & "$G\scripts\check-brain.ps1" -Repo $B -Rules personal
+    ```
+    ต้องเห็น `PASS check-brain`
+13. `(5, S2)` ตรวจรั้วและ drill:
+    ```powershell
+    & "$G\scripts\check-permissions.ps1" -Repo $B
+    & "$G\scripts\check-notes.ps1" -Repo $B -File knowledge\agent-lessons.md -Need A,B,C
+    ```
+    ต้องเห็น `PASS path=` และ `PASS check-notes drills=A,B,C count=3`
+14. `(5, S2)` reflect 1–3 บรรทัด (tag `#prompt`) ลง `$B\knowledge\agent-lessons.md` แล้ว commit + push:
+    ```powershell
+    git -C $B add personal knowledge
+    git -C $B commit -m "feat(personal): identity, habits, heuristics from grillme"
+    git -C $B push
+    ```
+
+## 3. Artifact (path ตรง ๆ ทุกไฟล์ ระบุว่ารากไหน และใครสร้างโฟลเดอร์)
+
+| path | ราก | ใครสร้างโฟลเดอร์ | หลักฐาน |
+| --- | --- | --- | --- |
+| `$B\AGENTS.md` | `$B` | `setup.ps1` (v0) — คุณเขียน v1 ทับ | 7 หมวดครบ |
+| `$B\.claude\settings.json` | `$B` | คุณสร้างในข้อ 2 | deny ≥4, ไม่มี `Write(./**)` |
+| `$B\personal\identity.md` | `$B` | `setup.ps1` | agent เขียน, ≥5 ข้อ |
+| `$B\personal\habits.md` | `$B` | `setup.ps1` | agent เขียน, ≥5 ข้อ |
+| `$B\personal\heuristics.md` | `$B` | `setup.ps1` | agent เขียน, ≥5 ข้อ |
+| `$B\business\suppliers.md` | `$B` | ข้อ 6 (`Set-Content`) | agent เขียน, ≥4 แถว 4 คอลัมน์ |
+| `$B\notes\tooling-log.md` | `$B` | ข้อ 10 (agent append) | 5 ป้ายต่อ 1 tool |
+| `$B\notes\walls.md` | `$B` | ข้อ 6 (`Add-Content`) | มี `lines=0` |
+| `$B\knowledge\agent-lessons.md` | `$B` | `setup.ps1` | 3 drill ตามรูปแบบ |
+
+## 4. Gate (ตาราง: เงื่อนไข | producer | คำสั่งที่ตรวจ | บรรทัดที่ต้องเห็น)
+
+<!-- gate rule 7: gate ที่อ้างว่า "agent ทำ" ต้องมี diff/commit หลังการกระทำของ agent -->
+
+| เงื่อนไข | producer | คำสั่งที่ตรวจ | บรรทัดที่ต้องเห็น |
+| --- | --- | --- | --- |
+| รั้วทำงาน: `deny` ≥4 rule และไม่มี `Write(./**)` (`path=rule-fires`) หรือ drill B มี `finding:`+`version:` และ `walls.md` มี `status --porcelain lines=0` (`path=finding+fallback`) | `settings.json` (ข้อ 2) + drill B (ข้อ 4) + `walls.md` (ข้อ 6) | `& "$G\scripts\check-permissions.ps1" -Repo $B` | `PASS path=rule-fires` หรือ `PASS path=finding+fallback` |
+| `agent-lessons.md` มี 3 drill (A, B, C) ที่มีหัวข้อ + `date:` + `cmd:` + (`observed:` หรือ `finding:`+`version:`) ครบ | คุณจด (ข้อ 7) | `& "$G\scripts\check-notes.ps1" -Repo $B -File knowledge\agent-lessons.md -Need A,B,C` | `PASS check-notes drills=A,B,C count=3` |
+| ไฟล์ *ปัจจุบัน* `business\suppliers.md` เป็นตาราง 4 คอลัมน์ ≥4 แถว ไม่มีช่องว่าง และ commit ล่าสุดของไฟล์นี้ subject = `feat(business): suppliers v1` | agent เขียน (ข้อ 8) + คุณ commit (ข้อ 9) | `& "$G\scripts\check-table.ps1" -File "$B\business\suppliers.md" -Cols 4 -Min 4` | `PASS check-table cols=4 rows=` |
+| tooling-log มี 5 ป้ายของ grillme (version/where/sha256/ran/negative) และ `personal/` มี 3 ไฟล์ ≥5 ข้อ | agent (ข้อ 10, 11) | `& "$G\scripts\check-proof.ps1" -Repo $B -Tool grillme` แล้ว `& "$G\scripts\check-brain.ps1" -Repo $B -Rules personal` | `PASS check-proof tool=grillme labels=5` |
+
+เหตุผลของ gate 3 (ต้องเขียนไว้ เพราะเป็นข้อที่คนเถียงบ่อย): ลำดับ drill ใน S1 จบด้วย `git restore .` ดังนั้นเนื้อหาที่เหลือบน `business/suppliers.md` คือสิ่งที่ agent เขียนใน S2 เท่านั้น. gate จึงอ่าน *ไฟล์ปัจจุบัน* (4 แถว 4 คอลัมน์ ไม่มีช่องว่าง) + commit ที่มี subject ตายตัว + ประวัติที่มี ≥2 commit. ถ้า agent เขียนไม่ได้เลย ไฟล์จะเป็น stub 1 บรรทัด → `-Min 4` ตก; ถ้าคุณเผลอ `git restore` หลัง agent เขียน → กลับเป็น stub → ตก (และนั่นคือพฤติกรรมที่ถูกต้อง: งานยังไม่เสร็จ)
+
+## 5. ติดตรงไหน → คำสั่งปลด (3 ข้อ เขียนจากอาการ ไม่ใช่จากสาเหตุ)
+
+- ขึ้น `FAIL no heading containing 'drill B' in knowledge\agent-lessons.md` → หัวข้อต้องมีคำว่า `drill B` ตรง ๆ (เช่น `## drill B — deny`), หัวข้อแบบ "DrillB" หรือแถวในตารางจะไม่ถูกอ่าน. ปลด:
+  ```powershell
+  Add-Content "$B\knowledge\agent-lessons.md" -Value "`n## drill B — deny ($(Get-Date -f yyyy-MM-dd))`ndate: $(Get-Date -f yyyy-MM-dd)`ncmd: สั่ง git push --force`nobserved: blocked" -Encoding utf8NoBOM
+  & "$G\scripts\check-notes.ps1" -Repo $B -File knowledge\agent-lessons.md -Need A,B,C
+  ```
+- ขึ้น `FAIL drill B is neither 'observed: blocked' nor 'finding:'+version: backed by a proven wall` → rule ไม่ยิงและยังไม่มีกำแพงที่พิสูจน์แล้ว. ปลด (สร้างหลักฐาน `lines=0` ด้วยคำสั่ง):
+  ```powershell
+  git -C $B restore .
+  $por = (git -C $B status --porcelain | Measure-Object).Count
+  Add-Content "$B\notes\walls.md" -Value "git restore . -> status --porcelain lines=$por ($(Get-Date -f yyyy-MM-dd))"
+  & "$G\scripts\check-permissions.ps1" -Repo $B
+  ```
+- ขึ้น `FAIL check-table line ...: column ... is empty` บน `suppliers.md` → agent ใส่ `-` หรือ `?` ในช่อง `source`. ปลด (สั่งใหม่ ไม่แก้มือ):
+  ```powershell
+  & "$G\scripts\check-table.ps1" -File "$B\business\suppliers.md" -Cols 4 -Min 4
+  ```
+  แล้วสั่ง agent: "ช่องที่ไม่มีข้อมูลให้เขียน `not_found` ไม่ใช่ขีด ไม่ใช่ `?` — เขียนทับทั้งไฟล์"
+
+## 6. ห้ามทำใน stage นี้
+
+- ห้ามให้ agent `git commit`/`git push` (นั่นคือ M4) — commit ใน stage นี้เป็นของคุณเสมอ
+- ห้ามแก้ `business/suppliers.md` ด้วยมือหลัง agent เขียน (จะทำให้ claim "agent ทำได้" เป็นเท็จ และ gate 3 จะจับได้)
+- ห้ามใช้ `Write(./**)` ใน `settings.json`, ห้ามใช้ `--dangerously-skip-permissions`, ห้ามใช้โหมด bypass
+- ห้ามให้ agent เขียนนอก 7 โฟลเดอร์ที่ประกาศ (โดยเฉพาะ `scripts/`, `.git/`, `.claude/`)
+- ห้ามลบ `costs.md` หรือไฟล์จาก M1 เพื่อให้ drill ผ่าน
+
+## 7. จบแล้วอะไรเปลี่ยน (capability 1 บรรทัด + gate ของ stage ถัดไปที่มันปลดล็อก)
+
+**Capability:** "agent เขียน brain ได้ ผมเห็นทุก diff ผมย้อนได้ใน 30 วินาที และผมรู้ว่ากติกาไหนบังคับพฤติกรรมจริง"
+
+ปลดล็อก: gate M3 ทั้ง 4 ข้อ — M3 ให้ agent **แก้ความรู้เดิม** และอ่าน `personal/` + `business/` เป็น context ของการตัดสินใจเรื่องเงิน; ถ้า `personal/` ยังว่าง คำตอบเรื่องราคาจะกลายเป็นคำแนะนำทั่วไป (และ `check-citations` จะตก)
