@@ -23,14 +23,17 @@ function Get-Headings([string[]]$lines) {
 }
 
 try {
-  $tplPath = Join-Path (Join-Path $Guide 'templates') ($Template + '.md')
+  $tplName = if ($Template.EndsWith('.md')) { $Template } else { $Template + '.md' }
+$tplPath = Join-Path (Join-Path $Guide 'templates') $tplName
   # the template is the reference; absent it there is nothing to compare against
   if (-not (Test-Path -LiteralPath $tplPath -PathType Leaf)) { Stop-Precondition "template not found: $tplPath" }
 
   $full = if ([IO.Path]::IsPathRooted($File)) { $File } else { Join-Path $Repo $File }
   if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { Stop-Precondition "file not found: $full" }
 
-  $want = @(Get-Headings @(Get-Content -LiteralPath $tplPath -Encoding utf8))
+  # placeholder headings (e.g. '# M<N> · <ชื่อ module>') are shapes, not required text
+  $want = @(Get-Headings @(Get-Content -LiteralPath $tplPath -Encoding utf8) |
+            Where-Object { $_ -notmatch '[<{]' })
   if ($want.Count -eq 0) { Stop-Precondition "template has no headings: $tplPath" }
   $have = @(Get-Headings @(Get-Content -LiteralPath $full -Encoding utf8))
 
