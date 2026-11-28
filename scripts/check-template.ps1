@@ -22,6 +22,14 @@ function Get-Headings([string[]]$lines) {
     } | Where-Object { $_ })
 }
 
+# The template's heading text is explanatory; what must match is the section identity:
+# a leading number when there is one, otherwise the wording itself.
+function Get-HeadingKey([string]$h) {
+  $n = [regex]::Match($h, '^(\d+)\s*[.)]')
+  if ($n.Success) { return 'num:' + $n.Groups[1].Value }
+  return (($h -replace '\s+', ' ').Trim().ToLowerInvariant())
+}
+
 try {
   $tplName = if ($Template.EndsWith('.md')) { $Template } else { $Template + '.md' }
 $tplPath = Join-Path (Join-Path $Guide 'templates') $tplName
@@ -43,7 +51,7 @@ $tplPath = Join-Path (Join-Path $Guide 'templates') $tplName
     while ($at -lt $have.Count) {
       $candidate = $have[$at]
       $at++
-      if ([string]::Equals(($candidate -replace '\s+', ' ').Trim(), ($w -replace '\s+', ' ').Trim(), [StringComparison]::OrdinalIgnoreCase)) {
+      if ([string]::Equals((Get-HeadingKey $candidate), (Get-HeadingKey $w), [StringComparison]::OrdinalIgnoreCase)) {
         $found = $true
         break
       }
