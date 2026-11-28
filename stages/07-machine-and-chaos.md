@@ -26,14 +26,17 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 
 ```powershell
 & "$G\scripts\check-machine.ps1" -Profile full -Repo $B
+Test-Path "$B\notes\capability-ledger.md"                        # ต้องได้ True
+Test-Path "$B\notes\cli-contract.md"                             # ต้องได้ True (ritual ชั้น 2 ใช้ไฟล์นี้)
+(git -C $B log --format=%h -1 -- business/menu.md) -ne ''        # ต้องได้ True = menu.md ถูก commit แล้ว (D1 ต้องมีสำเนาใน ref)
 & "$G\scripts\check-remote.ps1" -Repo $B
-Test-Path "$B\notes\capability-ledger.md"
 ```
 
-ต้องเห็นบรรทัดสุดท้าย `PASS upstream=origin/main` และ `Test-Path` คืน `True` (ไม่ใช่แค่ exit 0 — design §2.2 ข้อ 10)
+ต้องเห็นบรรทัดสุดท้าย `PASS upstream=` (คือ `upstream=origin/main`) และ `True` ทั้ง 3 บรรทัดก่อนหน้า (ไม่ใช่แค่ exit 0 — design §2.2 ข้อ 10)
 
 - สภาพที่ต้องมี: M6 ผ่าน (`$S\runs.jsonl` มีอย่างน้อย 1 แถว), `$B\notes\capability-ledger.md` มีแถวที่ทำเครื่องหมาย `needs-tool`,
-  `business\menu.md` ถูก commit แล้ว (drill D1 ต้องมีสำเนาใน git ref ไม่งั้น `check-text` จะได้ `PRECONDITION`)
+  `$B\notes\cli-contract.md` มีอยู่ (ritual ชั้น 2 ในข้อ 12 อ่านไฟล์นี้), `business\menu.md` ถูก commit แล้ว
+  (drill D1 ต้องมีสำเนาใน git ref ไม่งั้น `check-text` จะได้ `PRECONDITION`)
 - ถ้าไม่ครบ: กลับไป M6 ข้อ 6 (runs.jsonl) หรือ M1 ข้อ 9 (ledger) — stage นี้วัด *กระบวนการพิสูจน์* ไม่ได้วัดว่า tool ตัวไหนติดตั้งสำเร็จ
 
 ## 1. ได้อะไรสัปดาห์นี้ (การกระทำกับร้าน ไม่ใช่ความรู้)
@@ -86,7 +89,8 @@ Test-Path "$B\notes\capability-ledger.md"
    เรียกอีกชื่อว่า Thai-encoding drill (G) — ใน `agent-lessons.md` ต้องตั้งหัวข้อว่า `drill D1` เพราะ gate ตรวจด้วย `-Need D1,D2,D3,D4`):
    ```powershell
    git -C $B switch -c try/encoding
-   $sha = (git -C $B rev-parse --short HEAD).Trim(); $sha     # เก็บไว้เป็น -Against ของ drill นี้
+   $sha = (git -C $B rev-parse --short HEAD).Trim(); $sha     # base ของ drill นี้
+   Set-Content "$B\notes\m7-baseline-sha.txt" -Value $sha     # session ถัดไปอ่านค่านี้ (gate 2 ใช้ -Against); notes/ ถูก gitignore
 
    # fault 0 — ดู bytes ก่อน: ไฟล์ดีต้องเป็น UTF-8 ไม่มี BOM
    Format-Hex "$B\business\menu.md" | Select-Object -First 2
@@ -130,21 +134,26 @@ Test-Path "$B\notes\capability-ledger.md"
    ถอยด้วยการติดตั้ง version เดิม ไม่ใช่แก้ config มั่ว
 10. `(15, S3)` เขียน `$B\notes\runbook.md` — 5 อาการที่เจอ/อาจเจอ → 1 คำสั่งแรกที่ต้องรัน (สั้นพอจะอ่านตอนตื่นตระหนก)
 11. `(15, S3)` เขียน D1–D4 ลง `$B\knowledge\agent-lessons.md` ตามรูปแบบ §3.1 (`## drill D1 — encoding (2026-..)` + `date:` + `cmd:` + `observed:`)
-    แล้วปิดท้ายให้เขียวทั้งคู่:
+    แล้ว **commit บทเรียนบน `main` ก่อนลบ branch** (ถ้าลบบranchก่อน commit ความรู้ D1–D4 หายและ gate 3 ตกถาวร) — `notes/` ถูก ignore จึงไม่เข้า commit:
     ```powershell
+    $sha = (Get-Content "$B\notes\m7-baseline-sha.txt").Trim()   # session ใหม่ไม่มีความจำของข้อ 5
     & "$G\scripts\check-encoding.ps1" -Repo $B -Path business
-    & "$G\scripts\check-text.ps1" -Repo $B -Path business\menu.md -Against $sha
+    & "$G\scripts\check-text.ps1" -Repo $B -Path business\menu.md -Against $sha   # ต้องเห็น PASS check-text
+    git -C $B switch main
     git -C $B add knowledge
     git -C $B commit -m "docs(m7): recovery drills D1-D4 + runbook"
     git -C $B push
-    git -C $B switch main; git -C $B branch -D try/encoding
+    & "$G\scripts\check-remote.ps1" -Repo $B                     # ต้องเห็น PASS upstream=
+    git -C $B branch -D try/encoding                             # ลบได้ต่อเมื่อ commit อยู่บน main + push แล้ว
     ```
 12. `(10, S3)` **ตั้ง ritual "ไม่อ่านข่าว" 3 ชั้น** (ราคารวม ≈1 ชม./เดือน) แล้วเขียนลง `notes\runbook.md` หัวข้อ "stay current" —
     ทั้งสามชั้นจับ "ของใหม่" ได้เพราะวัดของจริง ไม่ใช่สรุปจากข่าว:
     - **ทุกสัปดาห์ 10 นาที:** `& "$G\scripts\smoke.ps1" -Repo $B -Guide $G` — ถาม 3 คำถาม canary เดิม + `check-citations` + 3 แถวท้าย `runs.jsonl`
       + `NEEDS-HUMAN-*` + `Get-ScheduledTaskInfo` ของ 2 task. คำตอบที่เปลี่ยน = มีอะไรเปลี่ยน
     - **ทุกเดือน 20 นาที:** `& "$G\scripts\check-tools.ps1" -Repo $B` (installed vs `npm view`) + `claude --help` ใหม่ →
-      `Compare-Object` กับ `$B\notes\cli-contract.md` → **diff หน้า capabilities ของ tool เอง** + รัน drill B ซ้ำ 5 นาที + อัปเดต `sha256` ของ skill
+      `Compare-Object` กับ `$B\notes\cli-contract.md` → **diff หน้า capabilities ของ tool เอง** + ยืนยันว่ารั้ว permission ของ M2 ยังอยู่
+      ด้วย `& "$G\scripts\check-settings.ps1" -Repo $B` (ต้องเห็น `PASS check-settings deny=`) — สคริปต์อ่านสภาพที่ drill B พิสูจน์ไว้
+      จึงไม่ต้องย้อนไปทำ drill B ซ้ำทุกเดือน + อัปเดต `sha256` ของ skill
     - **ทุกไตรมาส 30 นาที:** session ใหม่ (ไม่มี context) ถาม agent ว่า
       > อ่าน repo นี้แล้วบอก 5 งานที่เธอทำได้ตอนนี้ ซึ่งยังไม่มีแถวใน `notes/capability-ledger.md` — แต่ละงาน demo 2 นาทีใน `scratch/`
       แล้วเพิ่มแถวใหม่ หรือ mark แถวที่ล้าสมัยใน `$B\notes\capability-ledger.md`
@@ -167,9 +176,9 @@ Test-Path "$B\notes\capability-ledger.md"
 | เงื่อนไข | producer | คำสั่งที่ตรวจ | บรรทัดที่ต้องเห็น |
 | --- | --- | --- | --- |
 | tool ใหม่มีหลักฐาน 5 บรรทัดครบ (`version` `where` `sha256` `ran` `negative`) และ `negative:` เป็น exit ≠ 0 ที่เขารันเอง | `check-proof.ps1` อ่านบล็อกของ tool ใน `notes\tooling-log.md` | `& "$G\scripts\check-proof.ps1" -Repo $B -Tool <name>` | `PASS check-proof tool=` |
-| fault C ถูกจับด้วยตัวจับชั้นที่ 3 และซ่อมด้วย git: `check-encoding` = 0 ตลอด (แม้ตอนพัง — นั่นคือ trap) แต่ `check-text` = 1 ตอนพัง และ = 0 หลัง `git restore` | `check-text.ps1` เทียบกับ sha ก่อน drill; `git restore` คืนไฟล์ | `& "$G\scripts\check-text.ps1" -Repo $B -Path business\menu.md -Against $sha` | `PASS check-text business/menu.md unchanged vs` |
-| drill D1–D4 จดครบตามรูปแบบ §3.1 และมี **หลักฐานว่าตัวจับยิงใส่ `menu.md` ตัวจริง** ไม่ใช่ไฟล์ที่ไม่มีใน ref | ผู้เรียนจด + `check-notes` อ่าน section | `& "$G\scripts\check-notes.ps1" -Repo $B -File knowledge\agent-lessons.md -Need D1,D2,D3,D4` | `PASS check-notes drills=D1,D2,D3,D4 count=4` |
-| tag ถอยได้มีจริง, D2 พิสูจน์ด้วย `git status --porcelain` ว่าง, D3 พิสูจน์ด้วย `git log --oneline -1`, secret ไม่เหลือในประวัติ และทุกอย่างขึ้น GitHub | git (tag/status/grep) + `check-remote` | `& "$G\scripts\check-remote.ps1" -Repo $B` | `PASS upstream=origin/main` |
+| fault C ถูกจับด้วยตัวจับชั้นที่ 3 และซ่อมด้วย git: `check-encoding` = 0 ตลอด (แม้ตอนพัง — นั่นคือ trap) แต่ `check-text` = 1 ตอนพัง และ = 0 หลัง `git restore` | `check-text.ps1` เทียบกับ sha ก่อน drill (ที่จดไว้ใน `notes\m7-baseline-sha.txt`) + `git restore` คืนไฟล์ | `& "$G\scripts\check-text.ps1" -Repo $B -Path business\menu.md -Against (Get-Content "$B\notes\m7-baseline-sha.txt")` | `PASS check-text` |
+| drill D1–D4 จดครบตามรูปแบบ §3.1 และมี **หลักฐานว่าตัวจับยิงใส่ `menu.md` ตัวจริง** ไม่ใช่ไฟล์ที่ไม่มีใน ref | ผู้เรียนจด + `check-notes` อ่าน section | `& "$G\scripts\check-notes.ps1" -Repo $B -File knowledge\agent-lessons.md -Need D1,D2,D3,D4` | `PASS check-notes drills=` |
+| tag ถอยได้มีจริง, D2 พิสูจน์ด้วย `git status --porcelain` ว่าง, D3 พิสูจน์ด้วย `git log --oneline -1`, secret ไม่เหลือในประวัติ และทุกอย่างขึ้น GitHub (commit บทเรียนอยู่บน `main` แล้ว) | git (tag/status/grep) + `check-remote` | `& "$G\scripts\check-remote.ps1" -Repo $B` | `PASS upstream=` |
 | ritual ชั้นที่ 1 ทำงานจริงแล้วใน session นี้ (ไม่ใช่แค่เขียนลง runbook) | `smoke.ps1` เรียก agent ถาม 3 คำถาม canary แล้วรัน `check-citations` | `& "$G\scripts\smoke.ps1" -Repo $B -Guide $G` | `PASS 3 questions cited, report:` |
 
 **โบนัส (ไม่นับ):** `Select-String -Path "$B\knowledge\agent-lessons.md" -Pattern '^observed:.*FAIL check-text'` คืน ≥1 บรรทัด —

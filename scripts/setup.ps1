@@ -21,6 +21,9 @@ $folders = @(
     'inbox', 'skills', 'content', 'scratch', 'notes'
 )
 
+# .claude holds settings.json (M2 step 2); create it here so a re-run and a fresh clone both have it.
+$harnessDirs = @('.claude')
+
 # Design section 3 names the first four entries; the rest of the header is the contract later gates read.
 $builtin = @{
     'gitignore'       = @(
@@ -99,6 +102,17 @@ foreach ($folder in $folders) {
     }
 }
 
+foreach ($folder in $harnessDirs) {
+    try {
+        New-Item -ItemType Directory -Force -Path (Join-Path $Root $folder) | Out-Null
+        Write-Host ('  [dir ] ' + $folder)
+    }
+    catch {
+        $errors.Add(('folder ' + $folder + ': ' + $_.Exception.Message))
+        Write-Host ('  [FAIL] ' + $folder + ' - ' + $_.Exception.Message)
+    }
+}
+
 foreach ($spec in $specs) {
     $dest = Join-Path $Root $spec.Rel
     try {
@@ -141,5 +155,5 @@ if ($errors.Count -gt 0) {
     Write-Output ('FAIL setup root={0} errors={1} first={2}' -f $Root, $errors.Count, $errors[0])
     exit 1
 }
-Write-Output ('PASS setup root={0} folders={1} new={2} kept={3} rewritten={4}' -f $Root, $folders.Count, $counts.new, $counts.kept, $counts.rewritten)
+Write-Output ('PASS setup root={0} folders={1} new={2} kept={3} rewritten={4} claude=1' -f $Root, $folders.Count, $counts.new, $counts.kept, $counts.rewritten)
 exit 0

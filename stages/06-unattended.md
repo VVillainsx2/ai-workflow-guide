@@ -27,13 +27,22 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 ```powershell
 & "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 & "$G\scripts\check-skill.ps1" -Repo $B -Path skills\cafe-copywriter\SKILL.md
+# สิทธิ์สร้าง scheduled task: ลงทะเบียนแล้วถอนทิ้งทันที (ไม่ตั้งเวลา ไม่ทิ้งร่องรอย)
+$probe = New-ScheduledTaskAction -Execute (Get-Command pwsh).Source -Argument '-NoProfile -Command exit 0'
+Register-ScheduledTask -TaskName cafe-preflight -Action $probe `
+  -Trigger (New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(10)) -Force | Out-Null
+Unregister-ScheduledTask -TaskName cafe-preflight -Confirm:$false
+# ถ้าเคยลงทะเบียน loop แล้ว (กลับมาทำซ้ำ หรือเข้ามาจาก M8): schedule.json ต้องมี — gate ข้อ 7 และ M8 gate 1 อ่านไฟล์นี้
+if (Get-ScheduledTask -TaskName cafe-weekly -ErrorAction SilentlyContinue) { Test-Path "$S\schedule.json" }
 & "$G\scripts\check-remote.ps1" -Repo $B
 ```
 
-ต้องเห็นบรรทัดสุดท้าย `PASS upstream=origin/main` (ไม่ใช่แค่ exit 0 — design §2.2 ข้อ 10)
+ต้องเห็นบรรทัดสุดท้าย `PASS upstream=` (คือ `upstream=origin/main`) — ไม่ใช่แค่ exit 0 (design §2.2 ข้อ 10);
+และ preflight ต้องไม่ error (นั่นคือสิทธิ์ `Register-ScheduledTask` ของบัญชีนี้) — บรรทัด `Test-Path` ต้องเป็น `True` เมื่อ task มีอยู่แล้ว
 
 - สภาพที่ต้องมี: M5 ผ่าน (skill + `check-copy` เขียว 3 ไฟล์); `$B\inbox\weekly-*.md` ยังไม่มีหรือมีก็ได้;
-  `claude` อยู่บน PATH และ `$S\claude-path.txt` ถ้ามีต้องชี้ path ที่มีจริง; `$B\AGENTS.md` เป็น v1
+  `claude` อยู่บน PATH และ `$S\claude-path.txt` ถ้ามีต้องชี้ path ที่มีจริง; `$B\AGENTS.md` เป็น v1;
+  สิทธิ์สร้าง/ลบ scheduled task ในบัญชีนี้ (พิสูจน์ด้วย preflight ข้างบน); ถ้า task `cafe-weekly` มีอยู่แล้ว `$S\schedule.json` ต้องมีจริง
 - ถ้าไม่ครบ: กลับไป M5 ข้อ 8 (skill/สคริปต์ตรวจ) หรือ M2 (permission ที่ทดลองแล้ว) — automation จะทวีความผิดพลาดของ M5 ไม่ใช่ซ่อมมัน
 
 ## 1. ได้อะไรสัปดาห์นี้ (การกระทำกับร้าน ไม่ใช่ความรู้)
@@ -134,10 +143,14 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
    Get-Content $l -TotalCount 12                      # started: ต้องตรงกับ LastRunTime (±2 นาที)
    ```
    สองอย่างที่ต้องเข้าใจตรงนี้: (ก) `Start-ScheduledTask` รัน action ที่ลงทะเบียนไว้ จึงเขียน `trigger: scheduled` เหมือนรอบจริง —
-   มันเป็นหลักฐานว่า "ผ่าน scheduler" ไม่ใช่หลักฐานว่า "ผ่านเวลา"; (ข) รอบที่รันใน session นี้เกิดวันธรรมดา เวลาทำงาน จึง
-   **อยู่นอกหน้าต่าง `schedule.json` และไม่ถูกนับเป็นการบ้านครึ่งทางของ M8** — ต้องรอวันจันทร์จริง 3 ครั้ง
-   ผลข้างเคียงที่ต้องบอกล่วงหน้า: draft ที่ซ้อมนี้กลายเป็น "เนื้อหาก่อนหน้า" ใน `last-content-sha.txt` ดังนั้นรอบจริงสัปดาห์แรก
-   ต้องมีเนื้อหาต่างจากมัน — ซึ่ง prompt บังคับอยู่แล้ว (เลือกมุม/เมนูต่างจาก 2 draft ล่าสุด)
+   มันเป็นหลักฐานว่า "ผ่าน scheduler" ไม่ใช่หลักฐานว่า "ผ่านเวลา"; (ข) รอบที่รันใน session นี้ส่วนใหญ่เกิดวันธรรมดา เวลาทำงาน จึง
+   **อยู่นอกหน้าต่าง `schedule.json` และไม่ถูกนับเป็นการบ้านครึ่งทางของ M8** — ต้องรอวันจันทร์จริง 3 ครั้ง.
+   **กับดักวันจันทร์:** ถ้ารันรอบนี้ในวันจันทร์และอยู่ *ใน* หน้าต่าง (08:00–อังคาร 10:00) มันจะเป็น 1 แถวที่มีสิทธิ์นับ และ
+   `check-runs -Consecutive 1` จะตอบ `FAIL span 0 day(s)` (รอบเดียวยาว 12 วันไม่ได้) — ไม่ใช่บั๊ก; gate ของ stage นี้ใช้ `-Consecutive 3` เท่านั้น
+   ผลข้างเคียงที่ต้องบอกล่วงหน้า: **`-DryRun` ไม่เขียนอะไรลง `$S` เลยนอกจาก `$S\dryrun\`** (ไม่แตะ `runs.jsonl`, `last-run.txt`,
+   `last-success.txt`, `last-content-sha.txt`) — ซ้อมจึงเผาสัปดาห์ไม่ได้. ตัวที่กลายเป็น "เนื้อหาก่อนหน้า" ใน `last-content-sha.txt`
+   คือ **รอบจริง (b)** เพราะฉะนั้นรอบ (b2) ต้องมีเนื้อหาต่างจาก (b) (ถ้าซ้ำ ตัวห่อติด `duplicate: True`) — prompt บังคับอยู่แล้ว
+   (เลือกมุม/เมนูต่างจาก 2 draft ล่าสุด)
 7. `(45, S3)` **พิสูจน์ watchdog 4 เคส เรียงตามลำดับนี้เท่านั้น** (watchdog ตัดสินจาก run scheduled *ล่าสุด* การสลับลำดับทำให้เคสถัดไปขัดกันเอง):
    - **(a) ไม่มีใครรันเลย:** `Disable-ScheduledTask -TaskName cafe-weekly` → `Start-ScheduledTask -TaskName cafe-watchdog; Start-Sleep 20`
      → ต้องเกิด `$B\inbox\NEEDS-HUMAN-<date>.md`; `Enable-ScheduledTask -TaskName cafe-weekly` → รัน watchdog อีกครั้ง → flag หาย
@@ -156,8 +169,9 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
      Test-Path "$B\inbox\NEEDS-HUMAN-$(Get-Date -f 'yyyy-MM-dd').md"   # ต้อง False
      ```
    - **(c) สภาพปกติยืนยันซ้ำ:** `& "$G\scripts\watchdog.ps1" -Repo $B; $LASTEXITCODE` = 0 และ
-     `& "$G\scripts\check-runs.ps1" -Repo $B -Consecutive 1; $LASTEXITCODE` = **3 (`SKIP`)** — ถูกต้องแล้ว เพราะรอบวันนี้อยู่นอกหน้าต่าง;
-     รอบแรกที่จะถูกนับคือวันจันทร์ 08:00 จริง
+     `& "$G\scripts\check-runs.ps1" -Repo $B -Consecutive 3; $LASTEXITCODE` = **3 (`SKIP`)** — ถูกต้องแล้ว เพราะ stage นี้ยังไม่มี 3 รอบที่มีสิทธิ์นับ
+     (ข้อควรรู้: ถ้ารันในวันจันทร์และอยู่ในหน้าต่าง `-Consecutive 1` จะได้ `FAIL span 0 day(s)` ไม่ใช่ SKIP — รอบเดียวยาว 12 วันไม่ได้;
+     ห้ามใช้ `-Consecutive 1` เป็น gate) รอบแรกที่จะถูกนับคือวันจันทร์ 08:00 จริง
    - เขียนทั้ง 4 เคสลง `$B\knowledge\agent-lessons.md` ตามรูปแบบ §3.1 (`date:` / `cmd:` / `observed:`) ด้วยหัวข้อ `## drill W1` … `## drill W4`
 8. `(15, S3)` **kill switch** — ต้องผ่านก่อนจบ stage:
    ```powershell
@@ -182,7 +196,7 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 | `$B\inbox\weekly-<stamp>.md` | `$B` | `setup.ps1` (มีแล้ว) | commit `chore(weekly): draft <stamp>` + push แล้ว |
 | `$B\inbox\weekly-log-<stamp>.md` | `$B` | `setup.ps1` (มีแล้ว) | header ครบ รวม `task_last_run:` และ `content_sha:` |
 | `$B\notes\runbook.md` | `$B` | มีแล้ว | gitignored, 4 บรรทัด "weekly routine" |
-| `$S\schedule.json` | `$S` | `bootstrap.ps1` | หน้าต่าง trigger ที่ `check-runs` ใช้ตัดสิน |
+| `$S\schedule.json` | `$S` | ข้อ 5 (`Set-Content "$S\schedule.json"` — ไม่ใช่ `bootstrap.ps1`) | หน้าต่าง trigger ที่ `check-runs` ใช้ตัดสิน |
 | `$S\runs.jsonl` + `$S\last-success.txt` + `$S\last-content-sha.txt` | `$S` | `weekly-content.ps1` | นอกรีโป, ไม่เคยเข้า git |
 | `$B\knowledge\agent-lessons.md` | `$B` | M1 ข้อ 14 | 4 drill W1–W4, committed |
 
@@ -191,10 +205,12 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 | เงื่อนไข | producer | คำสั่งที่ตรวจ | บรรทัดที่ต้องเห็น |
 | --- | --- | --- | --- |
 | log **ล่าสุด** (`trigger: scheduled` จากรอบ b2) มี `exit_code: 0`, `agent_exit: 0`, `draft_exists: True`, `commit_new: True`, `git_commit_exit: 0`, `post_count` ≥3, `needs_data: False`, `file_bytes` ≥200, `watchdog_last_run:` ไม่ใช่ `MISSING` และทุกบล็อก `## post` ผ่าน schema | `weekly-content.ps1` เขียนทุกฟิลด์เอง + `check-copy` ตรวจรูป draft | `& "$G\scripts\check-copy.ps1" -Repo $B -Latest -Draft` | `PASS check-copy` |
-| `task_last_run:` ใน log เดียวกันต่างจาก `started:` ของมันเอง ≤2 นาที (พิสูจน์ว่า Task Scheduler บันทึกรอบนั้น ณ วินาทีนั้น) **และ** commit ที่แตะ draft มี subject `chore(weekly): draft <stamp>` **และ** draft ขึ้น GitHub แล้ว | Task Scheduler (ผ่านฟิลด์ที่ตัวห่อบันทึก) + git + `check-remote` | `& "$G\scripts\check-remote.ps1" -Repo $B` | `PASS upstream=origin/main` |
-| 4 เคส watchdog ถูกพิสูจน์และจดครบตามรูปแบบ §3.1 (`date:` + `cmd:` + `observed:`) รวมเคส (b) ที่แสดง `exit_code: 5` และ `last-success` ไม่ขยับ | `watchdog.ps1` เขียน flag + ผู้เรียนจด drill | `& "$G\scripts\check-notes.ps1" -Repo $B -File knowledge\agent-lessons.md -Need W1,W2,W3,W4` | `PASS check-notes drills=W1,W2,W3,W4 count=4` |
+| `task_last_run:` ใน log เดียวกันต่างจาก `started:` ของมันเอง ≤2 นาที (Task Scheduler ประทับเวลาตอนรัน — รอบที่พิมพ์เองจะได้ `task_last_run` ของรอบ scheduled ก่อนหน้า จึงไม่ตรง) | `weekly-content.ps1` เขียน `started:` จาก `Get-Date` และ `task_last_run:` จาก `Get-ScheduledTaskInfo` ณ วินาทีนั้น | `Select-String -Path "$B\inbox\weekly-log-*.md" -Pattern '^started: ','^task_last_run: '` (อ่านคู่ของไฟล์ล่าสุด) | `task_last_run: 2` (สองบรรทัดห่างกัน ≤2 นาที) |
+| commit ที่แตะ draft มี subject `chore(weekly): draft <stamp>` | `weekly-content.ps1` (commit message ตายตัว บรรทัด `git commit -m "chore(weekly): draft $stamp"`) + git | `git -C $B log -1 --format=%s -- "inbox/weekly-<stamp>.md"` | `chore(weekly): draft ` |
+| draft ขึ้น GitHub แล้ว (`ahead=0`) | `check-remote.ps1` | `& "$G\scripts\check-remote.ps1" -Repo $B` | `PASS upstream=` |
+| 4 เคส watchdog ถูกพิสูจน์และจดครบตามรูปแบบ §3.1 (`date:` + `cmd:` + `observed:`) รวมเคส (b) ที่แสดง `exit_code: 5` และ `last-success` ไม่ขยับ | `watchdog.ps1` เขียน flag + ผู้เรียนจด drill | `& "$G\scripts\check-notes.ps1" -Repo $B -File knowledge\agent-lessons.md -Need W1,W2,W3,W4` | `PASS check-notes drills=` |
 | หลัง kill switch + ลงทะเบียนใหม่ สภาพกลับเป็นปกติ: ไม่มี flag ค้าง และ heartbeat สำเร็จล่าสุดสด | `watchdog.ps1` (ลบ flag เมื่อปกติ) + `Get-ScheduledTask` จากการกระทำของเขา | `& "$G\scripts\watchdog.ps1" -Repo $B` | `PASS no flag, last success ok` |
-| ตัววัดระยะเวลาทำงานจริง: รอบที่รันวันเดียวกันอยู่นอกหน้าต่าง `schedule.json` จึง **ไม่ถูกนับ** — ยืนยันว่าระบบไม่โกหกตัวเอง | `check-runs.ps1` อ่าน `$S\runs.jsonl` + `$S\schedule.json` | `& "$G\scripts\check-runs.ps1" -Repo $B -Consecutive 1` | `PASS skip exit=3 eligible=` |
+| ตัววัดระยะเวลาทำงานจริง: stage นี้ยังไม่มี 3 รอบที่มีสิทธิ์นับ จึงต้องได้ `SKIP` (exit 3) — ยืนยันว่าระบบไม่โกหกตัวเอง. **ห้ามใช้ `-Consecutive 1`**: ถ้ารอบวันนี้อยู่ในหน้าต่างวันจันทร์ มันจะได้ `FAIL span 0 day(s)` (รอบเดียวยาว 12 วันไม่ได้) | `check-runs.ps1` อ่าน `$S\runs.jsonl` + `$S\schedule.json` | `& "$G\scripts\check-runs.ps1" -Repo $B -Consecutive 3` | `PASS skip exit=3` |
 
 **โบนัส (ไม่นับ):** `Get-ScheduledTaskInfo -TaskName cafe-watchdog` แสดง `LastTaskResult` = 0 — watchdog ของ watchdog มีชีวิต
 

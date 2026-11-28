@@ -30,7 +30,7 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 & "$G\scripts\check-remote.ps1" -Repo $B
 ```
 
-ต้องเห็น `PASS consecutive=3` หรือ — ก่อนครบ 3 สัปดาห์ — `PASS skip exit=3` จาก `check-runs` (อย่างหลังคือ "ยังไม่ถึง" ไม่ใช่ "ตก")
+ต้องเห็น `PASS consecutive=` (คือ `consecutive=3`) หรือ — ก่อนครบ 3 สัปดาห์ — `PASS skip exit=3` จาก `check-runs` (อย่างหลังคือ "ยังไม่ถึง" ไม่ใช่ "ตก")
 
 - สภาพที่ต้องมี: M6 ลงทะเบียน task แล้วและมี `$S\runs.jsonl`; M7 ผ่าน (`runbook.md` + `check-proof` ของ tool แรก); M4 มีรายงานคู่แข่งอย่างน้อย 1 ฉบับ
 - ถ้าไม่ครบ: กลับไป M6 ข้อ 5 (task) — stage นี้ **ไม่สร้าง loop ใหม่** มันแค่รอให้ loop เดิมพิสูจน์ตัวเอง 3 สัปดาห์;
@@ -51,6 +51,7 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
    $week = (Get-Date).ToString('yyyy-MM-dd')
    New-Item -ItemType Directory -Force "$B\inbox" | Out-Null
    $week    # ใช้เป็นชื่อไฟล์: "$B\inbox\$week-post-1.md" … "-3.md"
+   Set-Content "$B\notes\m8-week.txt" -Value $week    # session ถัดไปอ่านค่านี้ ไม่ต้องเดาชื่อสัปดาห์
    ```
    - **1 agent = 1 ไฟล์ output เท่านั้น**: agent A → `$B\inbox\<week>-post-1.md`, B → `-post-2.md`, C → `-post-3.md`; ห้ามเขียนไฟล์เดียวกันแม้แต่ไฟล์เดียว
    - **brain เป็น read-only**: ทั้งสามอ่าน `business/` + `knowledge/` + `inbox/` ได้ แต่ห้ามแตะ (ไม่มีสิทธิ์เขียนนอกไฟล์ output ของตัวเอง)
@@ -60,9 +61,14 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 
 **S1 จบที่นี่** — ได้กติกา disjoint + ชื่อไฟล์ output 3 ไฟล์ที่แน่นอน (ของที่ใช้ได้ ไม่ใช่การทดลอง)
 
-3. `(60, S2)` รัน 3 agent จริง — ใช้ `cafe-copywriter` และมุมจากรายงานคู่แข่ง (M4) หนึ่งมุมต่อ agent:
+3. `(60, S2)` รัน 3 agent จริง — ประกาศ `$week` ซ้ำก่อน (session ใหม่ไม่มีตัวแปรจาก S1) — ใช้ `cafe-copywriter` และมุมจากรายงานคู่แข่ง (M4) หนึ่งมุมต่อ agent:
+   ```powershell
+   $week = (Get-Content "$B\notes\m8-week.txt").Trim()   # ชื่อสัปดาห์เดียวกับ S1 (ห้ามเดา/ห้ามเปลี่ยนกลางทาง)
+   ```
    > ใช้ skill `cafe-copywriter` เขียนโพสต์ 1 อันสำหรับมุม `<มุมของ agent นี้>` โดยอ้าง `business/menu.md` และ `business/promotions.md`
-   > เขียนไฟล์เดียวที่ `inbox/<week>-post-N.md` (โพสต์เดี่ยวตาม schema — ไม่มี `## post N` ห่อ) ห้ามแตะไฟล์อื่น ห้าม commit
+   > เขียนไฟล์เดียวที่ `inbox/$week-post-N.md` (โพสต์เดี่ยวตาม schema — ไม่มี `## post N` ห่อ) ห้ามแตะไฟล์อื่น ห้าม commit
+
+   ก่อนวาง prompt ให้ agent: แทน `$week` และ `N` ด้วยค่าจริง (หรือพิมพ์ prompt ในเชลล์ด้วย `"..."` ให้ interpolate) — ไม่งั้น agent จะสร้างโฟลเดอร์ชื่อ `$week`
 4. `(30, S2)` integrate: เขาเลือก/เรียง/ตัด แล้วเขียน `$B\content\plan-<week>.md` เอง (agent ไม่ได้เขียนไฟล์นี้)
    จากนั้นตรวจทุกไฟล์ด้วยคำสั่งเดียวกัน — โพสต์เดี่ยวจึงไม่ต้องใช้ `-Draft`:
    ```powershell
@@ -80,7 +86,7 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
    ```powershell
    & "$G\scripts\check-runs.ps1" -Repo $B -Consecutive 3
    ```
-   ต้องผ่าน `PASS consecutive=3` ภายใต้กติกา: **3 รอบที่ (ก) ผ่าน scheduler (ข) exit 0 (ค) มี commit ใหม่ (ง) เนื้อหาไม่ซ้ำ
+   ต้องผ่าน `PASS consecutive=` (คือ `consecutive=3 gap>=6 span>=12`) ภายใต้กติกา: **3 รอบที่ (ก) ผ่าน scheduler (ข) exit 0 (ค) มี commit ใหม่ (ง) เนื้อหาไม่ซ้ำ
    (จ) เริ่มในหน้าต่างจันทร์ 08:00–อังคาร 10:00 และ (ฉ) ห่างกัน ≥6 วันต่อคู่ + ช่วงแรก→หลัง ≥12 วัน**
    ถ้ารอบใดล้มหรืออยู่นอกหน้าต่าง `check-runs` กรองมันออกให้แล้ว — นับใหม่จากรอบที่ถูกต้องถัดไป (ไม่ใช่ "เริ่มนับหนึ่งใหม่ทั้งหมด")
    แล้วยืนยันว่าคนอ่านจริง: `content\published.md` ต้องมีโพสต์จริง ≥2 ในแต่ละสัปดาห์ที่ตรงกับ 3 รอบนั้น
@@ -98,7 +104,7 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
      'friction:', 'needs-example:', 'cut:')
    ```
    แล้วให้ agent เติม 3 หัวข้อจากที่เขาเล่า (ตัวไฟล์ต้องมีจริงก่อน)
-9. `(15, S4)` ทบทวน gate ทั้ง 5 ข้อทีละข้อ แล้วปิดท้าย:
+9. `(15, S4)` ทบทวน gate ทั้ง 6 ข้อทีละข้อ แล้วปิดท้าย:
    ```powershell
    git -C $B add content product knowledge
    git -C $B commit -m "chore(m8): weekly plan, product notes, graduation"
@@ -123,11 +129,12 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 
 | เงื่อนไข | producer | คำสั่งที่ตรวจ | บรรทัดที่ต้องเห็น |
 | --- | --- | --- | --- |
-| **Loop จริง 3 สัปดาห์:** 3 รอบที่ผ่านการกรอง (scheduled + exit 0 + commit ใหม่ + เนื้อหาไม่ซ้ำ + เริ่มในหน้าต่าง trigger) และ **ห่างกัน ≥6 วันต่อคู่ + ช่วงรวม ≥12 วัน** และ `content/published.md` มีโพสต์จริง ≥2 ในแต่ละสัปดาห์ที่ตรงกับ 3 รอบนั้น | `check-runs.ps1` อ่าน `$S\runs.jsonl` + `$S\schedule.json` (กรองก่อนนับ ไม่ใช่ "3 แถวล่าสุด") | `& "$G\scripts\check-runs.ps1" -Repo $B -Consecutive 3` | `PASS consecutive=3 gap>=6 span=` |
-| **ขนานแบบ disjoint:** 3 ไฟล์ `inbox\<week>-post-*.md` มีจริง, `git -C $B log --name-only` แสดงว่าแต่ละ commit แตะไฟล์ของตัวเอง (หรือ 1 integration commit แตะเฉพาะ plan) และทุกไฟล์ผ่าน schema | git (ประวัติไฟล์) + `check-copy.ps1` | `& "$G\scripts\check-copy.ps1" -Repo $B -File "inbox\$week-post-1.md"` | `PASS check-copy` |
+| **Loop จริง 3 สัปดาห์:** 3 รอบที่ผ่านการกรอง (scheduled + exit 0 + commit ใหม่ + เนื้อหาไม่ซ้ำ + เริ่มในหน้าต่าง trigger) และ **ห่างกัน ≥6 วันต่อคู่ + ช่วงรวม ≥12 วัน** | `check-runs.ps1` อ่าน `$S\runs.jsonl` + `$S\schedule.json` (กรองก่อนนับ ไม่ใช่ "3 แถวล่าสุด") | `& "$G\scripts\check-runs.ps1" -Repo $B -Consecutive 3` | `PASS consecutive=` |
+| **ขนานแบบ disjoint:** 3 ไฟล์ `inbox\<week>-post-*.md` มีจริง, `git -C $B log --name-only` แสดงว่าแต่ละ commit แตะไฟล์ของตัวเอง (หรือ 1 integration commit แตะเฉพาะ plan) และทุกไฟล์ผ่าน schema | git (ประวัติไฟล์) + `check-copy.ps1` | `$week = (Get-Content "$B\notes\m8-week.txt").Trim(); & "$G\scripts\check-copy.ps1" -Repo $B -File "inbox\$week-post-1.md"` (ทำซ้ำกับ `-post-2` และ `-post-3`) | `PASS check-copy` |
 | **ติดตั้งอะไรก็ได้:** tool **ใหม่** ที่ยังไม่เคยติดตั้ง ผ่าน 5 บรรทัด (รวม `negative:` ที่ล้มเหลวจริง) ภายใน session นี้ และ tool ของ M7 ยังผ่านซ้ำ | `check-proof.ps1` อ่าน `notes\tooling-log.md` | `& "$G\scripts\check-proof.ps1" -Repo $B -Tool <new>` | `PASS check-proof tool=` |
-| **Brain ทันสมัย + เขาเป็นเจ้าของ:** session ใหม่ (ไม่มี context) ตอบ 3 คำถาม canary ด้วยถ้อยคำเดิมทุกสัปดาห์ พร้อม citation จริง — **ไม่เปิด `-RequireNumber`** เพราะคำตอบที่ถูกหลายข้ออ้างบรรทัด prose | agent ตอบ → เขียน `$B\inbox\answer-cite-*.md` → `check-citations` ตรวจ path:line | `& "$G\scripts\check-citations.ps1" -Repo $B -Answer inbox\answer-cite-structure.md -Min 3` | `PASS check-citations` |
-| **ทุกอย่างอยู่บน GitHub ไม่ใช่โน้ตบุ๊ก:** `origin/main` = HEAD, ไม่มี commit ค้าง | `check-remote.ps1` (`rev-list --count '@{u}..HEAD'` = 0) | `& "$G\scripts\check-remote.ps1" -Repo $B` | `PASS upstream=origin/main` |
+| **Brain ทันสมัย + เขาเป็นเจ้าของ:** session ใหม่ (ไม่มี context) ตอบ 3 คำถาม canary ด้วยถ้อยคำเดิมทุกสัปดาห์ พร้อม citation จริง — **ไม่เปิด `-RequireNumber`** เพราะคำตอบที่ถูกหลายข้ออ้างบรรทัด prose; `smoke.ps1` เขียนคำตอบเป็น `$S\smoke\<date>\q1.md` (ไม่ใช่ไฟล์ใน repo) | `smoke.ps1` เขียน `q1.md` → `check-citations` ตรวจ path:line | `& "$G\scripts\check-citations.ps1" -Repo $B -Answer "$S\smoke\<date>\q1.md" -Min 3` | `PASS check-citations` |
+| **ทุกอย่างอยู่บน GitHub ไม่ใช่โน้ตบุ๊ก:** `origin/main` = HEAD, ไม่มี commit ค้าง | `check-remote.ps1` (`rev-list --count '@{u}..HEAD'` = 0) | `& "$G\scripts\check-remote.ps1" -Repo $B` | `PASS upstream=` |
+| **คนอ่านจริง:** `content\published.md` มีแถวที่โพสต์จริง ≥6 แถว (≥2/สัปดาห์ × 3 สัปดาห์) และทุกแถวมี 4 คอลัมน์ครบ ไม่มีช่องว่าง (วันที่กระจาย ≥3 สัปดาห์ อ่านจากคอลัมน์ `date` ในตารางเดียวกัน) | ผู้เรียนเติมแถวเมื่อโพสต์จริง (ข้อ 4–5) + `check-table` ตรวจรูปตาราง | `& "$G\scripts\check-table.ps1" -File "$B\content\published.md" -Cols 4 -Min 6` | `PASS check-table cols=` |
 
 คำถาม canary ทั้ง 3 ข้อ (ถ้อยคำ literal จาก `$G\prompts\07-smoke.md` — ห้าม paraphrase เพราะสิ่งที่วัดคือ diff ของคำตอบระหว่างสัปดาห์):
 
@@ -172,4 +179,4 @@ cite-rule: Which line states the rule for files that hold prices? Answer in Thai
 **Capability:** "ผมมีระบบที่สร้าง content รายสัปดาห์เอง 3 สัปดาห์ติด ผมแค่เลือก ผมติดตั้งของใหม่ได้ทุกตัวด้วยการพิสูจน์ และทุกอย่างอยู่บน GitHub ไม่ใช่แค่บนโน้ตบุ๊ก"
 
 ปลดล็อก: ไม่มี gate ถัดไปในหลักสูตร — ที่เหลือคือ ritual 3 ชั้นจาก M7 ข้อ 12 (สัปดาห์/เดือน/ไตรมาส) ที่ทำให้ความสามารถนี้ไม่เน่าตามเวลา;
-`appendix-A-coding-with-agents.md` เปิดใช้ได้ก็ต่อเมื่อ gate ทั้ง 5 ข้อของ stage นี้ผ่านแล้วเท่านั้น
+`appendix-A-coding-with-agents.md` เปิดใช้ได้ก็ต่อเมื่อ gate ทั้ง 6 ข้อของ stage นี้ผ่านแล้วเท่านั้น

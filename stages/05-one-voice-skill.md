@@ -45,9 +45,19 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 ## 2. ทำอะไร
 
 0. `(2, S1)` ประกาศ 3 ตัวแปรด้านบนซ้ำในเชลล์นี้ก่อนทำข้อถัดไป
-1. `(23, S1)` เขียน `$B\business\brand-voice.md`: 3 โพสต์ที่เขาชอบ (วางข้อความจริง ไม่สรุป) / คำที่ห้ามใช้ / คำที่ร้านใช้ /
-   ระดับความเป็นกันเอง 1–5 พร้อมตัวอย่าง 1 บรรทัด. ถ้าโพสต์จะมีโปรหรือส่วนลด ให้สร้าง `$B\business\promotions.md`
-   **ก่อน** — เพราะ `check-copy` ยอมรับตัวเลขก็ต่อเมื่อมันอยู่ในแถวของต้นทาง และชื่อแถวนั้นถูกเอ่ยในข้อความ:
+1. `(23, S1)` เขียน `$B\business\brand-voice.md` — **ไฟล์นี้ผู้เรียนเขียนเอง ไม่มีสคริปต์ไหนสร้างให้** (โฟลเดอร์ `business\` มาจาก `setup.ps1`):
+   3 โพสต์ที่เขาชอบ (วางข้อความจริง ไม่สรุป) / คำที่ห้ามใช้ / คำที่ร้านใช้ / ระดับความเป็นกันเอง 1–5 พร้อมตัวอย่าง 1 บรรทัด.
+   สร้างไฟล์ตั้งต้นก่อนแล้วเติมทับ (ถ้าไม่มีไฟล์ `Set-Content` สร้างให้):
+   ```powershell
+   Set-Content "$B\business\brand-voice.md" -Encoding utf8NoBOM -Value @(
+     '# brand-voice', '',
+     '## 3 โพสต์ที่ชอบ', '- <วางข้อความจริงของโพสต์ 1>', '- <โพสต์ 2>', '- <โพสต์ 3>', '',
+     '## คำที่ห้ามใช้', '- <...>', '',
+     '## คำที่ร้านใช้', '- <...>', '',
+     '## ความเป็นกันเอง 1-5', '3 — <ตัวอย่าง 1 บรรทัด>')
+   ```
+   ถ้าโพสต์จะมีโปรหรือส่วนลด ให้สร้าง `$B\business\promotions.md` **ก่อน** (ผู้เรียนเขียนเองเช่นกัน) — เพราะ `check-copy`
+   ยอมรับตัวเลขก็ต่อเมื่อมันอยู่ในแถวของต้นทาง และชื่อแถวนั้นถูกเอ่ยในข้อความ:
    ```powershell
    Set-Content "$B\business\promotions.md" -Encoding utf8NoBOM -Value @(
      '| promo | terms | valid_from | valid_to |',
@@ -125,18 +135,28 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
    > ใช้ skill `cafe-copywriter` เขียน IG caption สำหรับเมนูที่ขายดีที่สุดใน `business/menu.md`
    > เขียนผลลัพธ์เป็น `notes/copy-M5-1.md` ตาม schema ของ skill (platform / sources / 5 section / checklist 5 แถว)
    > ทุกตัวเลขต้องมาจากแถวของ `business/menu.md` และต้องเอ่ยชื่อเมนูนั้นในข้อความ ห้ามแก้ `business/`
+   ```powershell
+   & "$G\scripts\check-copy.ps1" -Repo $B -File notes\copy-M5-1.md      # ต้องเห็น PASS check-copy (blocks=1)
+   ```
 
-**S1 จบที่นี่** — ได้โพสต์แรกที่ผ่าน `check-copy` (ของที่ใช้ได้ ไม่ใช่การเตรียมของ)
+**S1 จบที่นี่** — ได้โพสต์แรกที่ผ่าน `check-copy` แล้วใน S1 (ประตูอยู่ที่ข้อ 4 ไม่ใช่รอ S2) — ของที่ใช้ได้ ไม่ใช่การเตรียมของ
 
 5. `(25, S2)` ทดสอบอีก 2 งานด้วย skill เดิม: `platform: line` (broadcast) → `notes\copy-M5-2.md` และ `platform: sign` (ป้ายโต๊ะ) → `notes\copy-M5-3.md`
-6. `(30, S2)` **A/B ที่วัดได้ ไม่ใช่ "รู้สึกต่าง"** — ย้าย skill ออกชั่วคราว สั่งงานเดิม 1 งาน เก็บผล แล้วย้ายกลับ:
+6. `(30, S2)` **A/B ที่วัดได้ ไม่ใช่ "รู้สึกต่าง"** — ปิด skill ให้ครบ *ทั้งสองที่ที่ harness อ่าน* (canonical + `.claude\skills`) สั่งงานเดิม 1 งาน เก็บผล แล้วคืนทั้งสอง:
    ```powershell
-   Move-Item "$B\skills\cafe-copywriter\SKILL.md" "$B\scratch\SKILL.md" -Force
+   Rename-Item "$B\.claude\skills\cafe-copywriter" 'cafe-copywriter.off'
+   Rename-Item "$B\skills\cafe-copywriter\SKILL.md" 'SKILL.md.off'
+   Test-Path "$B\.claude\skills\cafe-copywriter\SKILL.md"    # ต้องได้ False — นี่คือ path ที่ harness อ่านจริง
+   Test-Path "$B\skills\cafe-copywriter\SKILL.md"            # ต้องได้ False (canonical หายด้วย)
    # สั่ง agent งานเดิม (ข้อ 4) แล้วเก็บเป็น notes/copy-M5-noskill.md
-   Move-Item "$B\scratch\SKILL.md" "$B\skills\cafe-copywriter\SKILL.md" -Force
-   & "$G\scripts\check-skill-link.ps1" -Repo $B -Name cafe-copywriter   # ต้องกลับมา PASS
+   Rename-Item "$B\skills\cafe-copywriter\SKILL.md.off" 'SKILL.md'
+   Rename-Item "$B\.claude\skills\cafe-copywriter.off" 'cafe-copywriter'
+   Test-Path "$B\.claude\skills\cafe-copywriter\SKILL.md"    # ต้องได้ True (คืนครบก่อนไปต่อ)
+   & "$G\scripts\check-skill-link.ps1" -Repo $B -Name cafe-copywriter   # ต้องกลับมา PASS path=
    ```
-   ถ้าใช้โหมด copy: หลังย้ายกลับให้ copy ทับ `.claude\skills\...` + อัปเดต `sync:` ด้วย sha ใหม่
+   ทำไมต้องปิดสองที่: `check-skill-link` พิมพ์ `path=junction` หรือ `path=copy` — ในโหมด copy การย้ายแค่ `skills\...\SKILL.md`
+   ไม่ทำให้ `.claude\skills\cafe-copywriter\SKILL.md` หาย และไฟล์นั้นคือไฟล์ที่ harness อ่านจริง ถ้าไม่ปิดมัน แขน A/B จะไม่พิสูจน์อะไรเลย.
+   หลังคืนไฟล์ ให้รัน `check-skill-link` ซ้ำ (โหมด copy ต้องมี `sync:` ตรงกับ sha ที่คืนมา)
    ไม่ต้องมีผลต่างก็ผ่าน gate — สิ่งที่ต้องมีคือตารางเทียบ 2 ฝั่งด้วย checklist 5 ข้อเดียวกัน
 7. `(20, S2)` โพสต์จริง 1 อัน (เขาอ่านก่อนโพสต์) → เติมแถวใน `$B\content\published.md`: `date | platform | file | published_by`
 8. `(10, S2)` รันทั้งสามตัวแล้วแก้ตามที่มันฟ้อง (นี่คือรอบซ่อม — ถ้าผ่านหมดตั้งแต่แรก ให้ใช้เวลานี้จดว่าทำไมถึงผ่าน):
@@ -159,8 +179,8 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 
 | path | ราก | ใครสร้างโฟลเดอร์ | หลักฐาน |
 | --- | --- | --- | --- |
-| `$B\business\brand-voice.md` | `$B` | `setup.ps1` (มีแล้ว) | committed |
-| `$B\business\promotions.md` | `$B` | `setup.ps1` (มีแล้ว) | committed เฉพาะเมื่อมีโปร |
+| `$B\business\brand-voice.md` | `$B` | ข้อ 1 — ผู้เรียนเขียนเอง (`setup.ps1` สร้างโฟลเดอร์ `business\`) | committed |
+| `$B\business\promotions.md` | `$B` | ข้อ 1 — `Set-Content` (`setup.ps1` สร้างโฟลเดอร์) | committed เฉพาะเมื่อมีโปร |
 | `$B\skills\cafe-copywriter\SKILL.md` | `$B` | ข้อ 2 (`New-Item -ItemType Directory -Force`) | ≤60 บรรทัด, committed |
 | `$B\.claude\skills\cafe-copywriter` | `$B` | ข้อ 3 (`New-Item -ItemType Directory -Force`) | junction หรือ copy ที่มี `sync:` |
 | `$B\notes\copy-M5-1.md` … `-3.md` + `copy-M5-noskill.md` | `$B` | มีแล้ว (`setup.ps1`) | gitignored, gate อ่าน |
@@ -172,8 +192,8 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 | --- | --- | --- | --- |
 | skill ≤60 บรรทัด มี `name:`/`description:` วลี trigger ≥4 และ MUST/NEVER/ห้าม ≥3 | `check-skill.ps1` อ่าน `$B\skills\cafe-copywriter\SKILL.md` ตรง ๆ | `& "$G\scripts\check-skill.ps1" -Repo $B -Path skills\cafe-copywriter\SKILL.md` | `PASS check-skill lines=` |
 | harness เห็น skill จริง: junction ที่ resolve ตรง canonical (sha เท่ากัน) หรือ copy ที่ sha ตรง + มี `sync:` ใน tooling-log | `check-skill-link.ps1` (ตัดสินสองโหมด และพิมพ์ว่าทางไหน) | `& "$G\scripts\check-skill-link.ps1" -Repo $B -Name cafe-copywriter` | `PASS path=junction target=` |
-| งานที่ 1–3 ผ่าน schema: 5 section เรียงถูก, hook 1 / body 2–3 / cta 1 บรรทัด, แฮชแท็กและความยาวไม่เกินเพดานของ `platform:`, ทุกตัวเลขมาจากแถวต้นทางที่ถูกเอ่ยชื่อ, checklist 5 แถว PASS (สคริปต์คำนวณราคา/ความยาวเอง) | `check-copy.ps1` อ่านไฟล์ที่ agent เขียน | `& "$G\scripts\check-copy.ps1" -Repo $B -File notes\copy-M5-1.md` | `PASS check-copy notes\copy-M5-1.md blocks=1` |
-| A/B มีจริง: งานเดียวกันที่ไม่มี skill ก็ยังถูกวัดด้วย checklist ชุดเดียวกัน (ไม่ต้องมีผลต่าง) | `check-copy.ps1` อ่าน `copy-M5-noskill.md` | `& "$G\scripts\check-copy.ps1" -Repo $B -File notes\copy-M5-noskill.md` | `PASS check-copy notes\copy-M5-noskill.md blocks=1` |
+| งานที่ 1–3 ผ่าน schema: 5 section เรียงถูก, hook 1 / body 2–3 / cta 1 บรรทัด, แฮชแท็กและความยาวไม่เกินเพดานของ `platform:`, ทุกตัวเลขมาจากแถวต้นทางที่ถูกเอ่ยชื่อ, checklist 5 แถว PASS (สคริปต์คำนวณราคา/ความยาวเอง) | `check-copy.ps1` อ่านไฟล์ที่ agent เขียน | `& "$G\scripts\check-copy.ps1" -Repo $B -File notes\copy-M5-1.md` | `PASS check-copy` |
+| A/B มีจริง: ไฟล์ที่ผลิตตอนไม่มี skill (`Test-Path` ของ `.claude\skills\cafe-copywriter\SKILL.md` = False ระหว่างทำ) ก็ยังถูกวัดด้วย checklist ชุดเดียวกัน (ไม่ต้องมีผลต่าง) | `check-copy.ps1` อ่าน `copy-M5-noskill.md` | `& "$G\scripts\check-copy.ps1" -Repo $B -File notes\copy-M5-noskill.md` | `PASS check-copy` |
 
 **โบนัส (ไม่นับ):** ถาม agent "ทำไมเลือกคำนี้" แล้วดูว่ามันอ้าง `brand-voice.md` บรรทัดไหนได้ — เป็นการซ้อมก่อน M7
 
@@ -204,4 +224,4 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 **Capability:** "ผมสั่งงานเดียวได้โทนเดิมทุกครั้ง และมีสคริปต์ที่กันไม่ให้ตัวเลขที่ไม่มีต้นทาง (รวมราคาที่ไม่ใส่หน่วยอย่าง `129.-`) หลุดถึงลูกค้า"
 
 ปลดล็อก: **gate 1 ของ M6** — draft ทุกบล็อกที่ automation ผลิตจะถูกตรวจด้วย `check-copy -Latest -Draft` ซึ่งบังคับ schema เดียวกับที่ stage นี้สร้าง;
-ถ้า skill ใน stage นี้ยังไม่ผ่าน gate ข้อ 3 ของ M6 จะตกทั้งที่ตัวห่อทำงานถูก
+ถ้า skill ใน stage นี้ยังไม่ผ่าน gate ข้อ 1 ของ M6 จะตกทั้งที่ตัวห่อทำงานถูก

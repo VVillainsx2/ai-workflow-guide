@@ -6,7 +6,7 @@ prereq: [m1, m2]
 time_h: 2.9
 sessions: [90, 85]
 payoff_at: S2
-artifact: $B\decisions\<YYYY-MM-slug>.md + $B\notes\verify-M3.md + $B\notes\answer-M3-q1..3.md
+artifact: $B\decisions\2026-11-price-decision.md + $B\notes\verify-M3.md + $B\notes\answer-M3-q1..3.md
 ---
 
 # M3 · ตัวเลขที่กล้าใช้ตัดสินใจ
@@ -59,7 +59,7 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
    > 2. ตัวเลขที่จะใช้เปลี่ยนราคาต้องมี **สองแหล่งอิสระ** (`source_a:` / `source_b:`) — ถ้ามีแหล่งเดียว ให้บอกตรง ๆ ว่ายังไม่พอ
    > 3. ห้ามคำนวณจากความจำ ห้ามใช้ราคาตลาด ห้ามเติมค่ากลางเพื่อให้ได้คำตอบ — ขาดข้อมูลให้พิมพ์ `ไม่มีข้อมูลใน brain: <ต้องมีอะไร>`
    > 4. ทุกคำตอบต้องแยกให้เห็น: `ต้นทุนวัตถุดิบ` ≠ `ต้นทุนรวม` ≠ `กำไรขั้นต้น` — ห้ามใช้สลับกัน
-   > 5. ห้ามแก้ไฟล์ใด ๆ ในรอบถาม — ข้อสรุปที่ต้องบันทึกให้ไปเขียนเป็น `decisions/YYYY-MM-<slug>.md`
+   > 5. ห้ามแก้ไฟล์ใด ๆ ในรอบถาม — ข้อสรุปที่ต้องบันทึกให้ไปเขียนเป็น `decisions/YYYY-MM-price-decision.md`
    >
    > ## รูปแบบคำตอบ
    >
@@ -98,23 +98,32 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
    & "$G\scripts\check-citations.ps1" -Repo $B -Answer notes\answer-M3-q3.md -Min 3 -RequireNumber
    ```
    ต้องเห็น `PASS check-citations` ทั้งสามครั้ง. ไม่ผ่าน → **แก้ที่ข้อมูล ไม่ใช่แก้ที่คำตอบ** (เติมแถวใน `business/` หรือถามใหม่โดยบังคับให้ agent เปิดไฟล์ก่อนตอบ)
-3. `(30, S1)` **กฎสองแหล่ง** สำหรับตัวเลข *หนึ่ง* ตัวที่จะใช้ตัดสินใจ — เขียน `$B\notes\verify-M3.md` ให้มี 3 บรรทัดนี้ (ทั้งสองแหล่งต้องเขียนเป็น `path:line` เพื่อให้เปิดตามได้):
+3. `(30, S1)` **กฎสองแหล่ง** สำหรับตัวเลข *หนึ่ง* ตัวที่จะใช้ตัดสินใจ — **ต้องมีไฟล์ต้นทางที่สองอยู่จริงก่อน** ไม่ใช่เขียน path ที่ยังไม่มี:
+   ```powershell
+   New-Item -ItemType Directory -Force "$B\inbox" | Out-Null
+   # 1) export จาก POS/statement ของเดือนที่คุณจะใช้ แล้วบันทึกเป็นชื่อนี้ตรง ๆ:
+   #    $B\inbox\pos-export-2026-11.csv   (บรรทัด 1 = หัวคอลัมน์, บรรทัด 2 = แถวของเมนูที่กำลังตรวจ)
+   #    ถ้า POS export ออกมาเป็นชื่ออื่น ให้เปลี่ยนชื่อไฟล์เป็นชื่อนี้ (หรือเปลี่ยนชื่อใน source_b: ให้ตรงกันทั้งสองที่)
+   # 2) ห้ามพิมพ์ตัวเลขด้วยมือลงไฟล์นี้ — ต้องเป็นไฟล์ที่ POS/ธนาคาร export ออกมาจริง
+   Get-Content "$B\inbox\pos-export-2026-11.csv" -TotalCount 3   # ต้องเห็นหัวคอลัมน์ + แถวข้อมูลของเมนูนั้น
+   ```
+   แล้วเขียน `$B\notes\verify-M3.md` ให้มี 3 บรรทัดนี้ (ทั้งสองแหล่งเป็น `path:line`; เลขบรรทัดต้องตรงกับไฟล์จริงของคุณ — ตัวอย่างนี้ชี้บรรทัด 2 ซึ่งเป็นแถวข้อมูลแถวแรกหลังหัวตาราง):
    ```text
    source_a: business/costs.md:12
-   source_b: inbox/pos-export-2026-11.csv:4
+   source_b: inbox/pos-export-2026-11.csv:2
    delta: 0.8 บาท (source_b เป็นราคารวม VAT จึงมากกว่า)
    ```
-   สิ่งที่เป็น "แหล่งอิสระ" ได้: export จาก POS, statement ธนาคาร, หรือคำนวณใหม่จากใบเสร็จดิบ (คนละทางกับตัวเลขที่ agent คำนวณ). ถ้า `delta` อธิบายไม่ได้ = ตัวเลขนั้นยังไม่พร้อมใช้.
+   สิ่งที่เป็น "แหล่งอิสระ" ได้: export จาก POS, statement ธนาคาร, หรือคำนวณใหม่จากใบเสร็จดิบ (คนละทางกับตัวเลขที่ agent คำนวณ). ถ้า `delta` อธิบายไม่ได้ = ตัวเลขนั้นยังไม่พร้อมใช้. ถ้าเดือนที่คุณมีไม่ใช่ 2026-11 ให้ใช้ชื่อไฟล์ตามเดือนจริงแล้วเขียนชื่อเดียวกันใน `source_b:`
 
    **S1 จบที่นี่** — คุณมีตัวเลขหนึ่งตัวที่ผ่านสองแหล่ง (หรือรู้ชัดว่ายังไม่มี และตัวไหนขาด).
 
-4. `(35, S2)` เขียน `$B\decisions\<YYYY-MM>-<slug>.md` จาก `$G\templates\decision-record.md` — คัดลอกมาทั้งไฟล์ **รวมหัวเรื่อง `# decision - <slug>`** (check-template เทียบชื่อหัวข้อตรงตัว). ต้องมี: ทางเลือกที่พิจารณา / ข้อมูลที่ใช้ (`path:line`) / เกณฑ์ / ผลที่คาด / **`review_on:` = วันนี้ +30** / แนบ `verify:` 2 บรรทัดชี้ `notes/verify-M3.md` แบบ `path:line`. ไฟล์นี้เข้า git — ประวัติการตัดสินใจคือของร้าน.
+4. `(35, S2)` เขียน `$B\decisions\2026-11-price-decision.md` จาก `$G\templates\decision-record.md` — **ชื่อไฟล์ตายตัวเพราะ gate อ่าน path นี้** (`2026-11` = เดือนที่คุณทำ; ถ้าทำเดือนอื่น ให้เปลี่ยนเลขเดือนแล้วใช้ค่าเดียวกันทั้ง 3 ที่ที่อ้างในไฟล์นี้) — คัดลอกมาทั้งไฟล์ **รวมหัวเรื่อง `# decision - <slug>`** (check-template เทียบชื่อหัวข้อตรงตัว). ต้องมี: ทางเลือกที่พิจารณา / ข้อมูลที่ใช้ (`path:line`) / เกณฑ์ / ผลที่คาด / **`review_on:` = วันนี้ +30** / แนบ `verify:` 2 บรรทัดชี้ `notes/verify-M3.md` แบบ `path:line`. ไฟล์นี้เข้า git — ประวัติการตัดสินใจคือของร้าน.
 5. `(10, S2)` ตรวจรูปร่างและวันทบทวน:
    ```powershell
-   & "$G\scripts\check-template.ps1" -Repo $B -File decisions\<YYYY-MM>-<slug>.md -Template decision-record
+   & "$G\scripts\check-template.ps1" -Repo $B -File decisions\2026-11-price-decision.md -Template decision-record
    & "$G\scripts\check-decisions.ps1" -Repo $B
    ```
-   ต้องเห็น `PASS check-template headings=6 template=decision-record` และ `PASS check-decisions`
+   ต้องเห็น `PASS check-template headings=5 template=decision-record` และ `PASS check-decisions`
 6. `(30, S2)` **inbox zero**: ไฟล์ดิบใน `$B\inbox\` ที่เก่า >7 วัน ถูกจัดเข้าโฟลเดอร์ที่ถูกที่ หรือลบ (ถามเจ้าของก่อนลบทุกครั้ง) แล้วตรวจ:
    ```powershell
    & "$G\scripts\check-inbox.ps1" -Repo $B
@@ -131,11 +140,12 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 
 | path | ราก | ใครสร้างโฟลเดอร์ | หลักฐาน |
 | --- | --- | --- | --- |
-| `$B\notes\answer-M3-q1.md` | `$B` | มีแล้วจาก M1 ข้อ 9 | gate 1 อ่าน, ≥3 citations |
-| `$B\notes\answer-M3-q2.md` | `$B` | มีแล้วจาก M1 ข้อ 9 | gate 1 อ่าน, ≥3 citations |
-| `$B\notes\answer-M3-q3.md` | `$B` | มีแล้วจาก M1 ข้อ 9 | gate 1 อ่าน, ≥3 citations |
+| `$B\notes\answer-M3-q1.md` | `$B` | ข้อ 1 (`claude` เขียน, 1 ไฟล์/คำถาม) | gate 1 อ่าน, ≥3 citations |
+| `$B\notes\answer-M3-q2.md` | `$B` | ข้อ 1 (`claude` เขียน, 1 ไฟล์/คำถาม) | gate 1 อ่าน, ≥3 citations |
+| `$B\notes\answer-M3-q3.md` | `$B` | ข้อ 1 (`claude` เขียน, 1 ไฟล์/คำถาม) | gate 1 อ่าน, ≥3 citations |
+| `$B\inbox\pos-export-2026-11.csv` | `$B` | ข้อ 3 (export จาก POS/statement) | ต้นทางที่สองของกฎสองแหล่ง |
 | `$B\notes\verify-M3.md` | `$B` | ข้อ 3 | `source_a:` `source_b:` `delta:` |
-| `$B\decisions\<YYYY-MM>-<slug>.md` | `$B` | `setup.ps1` | committed, `review_on:` อนาคต |
+| `$B\decisions\2026-11-price-decision.md` | `$B` | ข้อ 4 (โฟลเดอร์มาจาก `setup.ps1`) | committed, `review_on:` อนาคต |
 | `$B\knowledge\agent-lessons.md` | `$B` | `setup.ps1` | tag `#verify` เพิ่มแล้ว |
 
 ## 4. Gate (ตาราง: เงื่อนไข | producer | คำสั่งที่ตรวจ | บรรทัดที่ต้องเห็น)
@@ -144,9 +154,9 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 
 | เงื่อนไข | producer | คำสั่งที่ตรวจ | บรรทัดที่ต้องเห็น |
 | --- | --- | --- | --- |
-| คำตอบทั้ง 3 ไฟล์อ้าง `path:line` ที่เปิดตามได้ ≥3 จุด และทุกบรรทัดที่อ้างมีตัวเลข | agent ตอบ (ข้อ 1) | `& "$G\scripts\check-citations.ps1" -Repo $B -Answer notes\answer-M3-q3.md -Min 3 -RequireNumber` | `PASS check-citations` |
-| `notes\verify-M3.md` มี `source_a:` `source_b:` `delta:` และทั้งสองแหล่งเป็น `path:line` ที่เปิดได้ (นี่คือหลักฐานของกฎสองแหล่ง) | คุณเขียน (ข้อ 3) | `& "$G\scripts\check-citations.ps1" -Repo $B -Answer notes\verify-M3.md -Min 2` | `PASS check-citations` |
-| decision record มีหัวข้อตรง template ตามลำดับ และ `review_on:` เป็นวันที่ในอนาคต | คุณเขียน (ข้อ 4) | `& "$G\scripts\check-template.ps1" -Repo $B -File decisions\<YYYY-MM>-<slug>.md -Template decision-record` แล้ว `& "$G\scripts\check-decisions.ps1" -Repo $B` | `PASS check-decisions` |
+| คำตอบทั้ง 3 ไฟล์อ้าง `path:line` ที่เปิดตามได้ ≥3 จุด และทุกบรรทัดที่อ้างมีตัวเลข | agent ตอบ (ข้อ 1) | `& "$G\scripts\check-citations.ps1" -Repo $B -Answer notes\answer-M3-q1.md -Min 3 -RequireNumber` แล้ว q2 และ q3 (คำสั่งเดียวกัน เปลี่ยนชื่อไฟล์) | `PASS check-citations` |
+| `notes\verify-M3.md` มี `source_a:` `source_b:` `delta:` และทั้งสองแหล่งเป็น `path:line` ที่เปิดได้จริง (ไฟล์ต้นทางต้องมีอยู่ ไม่ใช่ path ที่เขียนลอย ๆ — ถ้า `source_b` ชี้ไฟล์ที่ไม่มี `check-citations` จะพิมพ์ `file does not exist` = ตก) | คุณ export CSV (ข้อ 3) + เขียนไฟล์ (ข้อ 3) | `& "$G\scripts\check-citations.ps1" -Repo $B -Answer notes\verify-M3.md -Min 2` | `PASS check-citations` |
+| decision record มีหัวข้อตรง template ตามลำดับ และ `review_on:` เป็นวันที่ในอนาคต | คุณเขียน (ข้อ 4) | `& "$G\scripts\check-template.ps1" -Repo $B -File decisions\2026-11-price-decision.md -Template decision-record` แล้ว `& "$G\scripts\check-decisions.ps1" -Repo $B` | `PASS check-decisions` |
 | ไม่มีไฟล์ใน `inbox\` ค้างเกิน 7 วัน (ไฟล์ที่จัดเข้าโฟลเดอร์ย่อยแล้วไม่ถูกนับ) | คุณจัด (ข้อ 6) | `& "$G\scripts\check-inbox.ps1" -Repo $B` | `PASS check-inbox` |
 
 ## 5. ติดตรงไหน → คำสั่งปลด (3 ข้อ เขียนจากอาการ ไม่ใช่จากสาเหตุ)

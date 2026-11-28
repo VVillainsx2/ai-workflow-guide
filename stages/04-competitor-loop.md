@@ -6,7 +6,7 @@ prereq: [m1, m2, m3]
 time_h: 4.2
 sessions: [90, 85, 75]
 payoff_at: S3
-artifact: $B\knowledge\competitors\<2 ไฟล์>.md + $B\knowledge\competitors\_action-<date>.md
+artifact: $B\knowledge\competitors\2026-11-29-shop-a.md + $B\knowledge\competitors\2026-11-29-shop-b.md + $B\knowledge\competitors\_action-2026-11-29.md
 ---
 
 # M4 · วิจัยที่ปิด loop เอง (agent commit เอง)
@@ -36,8 +36,8 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 
 - แฟ้มคู่แข่ง 2 ร้าน (10 field ตายตัว + `## confidence` 3 แถว + `## what-we-can-use` 3 ข้อ) ที่ค้นซ้ำได้ ไม่มี field ตกหล่น
 - 2 commit ของ agent ที่มี subject ขึ้นต้น `research(competitors): ` และ push ขึ้น `origin/main` แล้ว
-- ข้อที่เอาไปใช้ได้จริง 1 ข้อ (`_action-<date>.md`) + ร่างแคปชัน 1 อัน ที่จะถูกใช้ต่อใน M5
-- ทางสำรอง `inbox/<slug>-raw.md` ที่พิสูจน์แล้วว่าใช้ได้เมื่อเว็บบล็อก agent
+- ข้อที่เอาไปใช้ได้จริง 1 ข้อ (`_action-2026-11-29.md`) + ร่างแคปชัน 1 อัน ที่จะถูกใช้ต่อใน M5
+- ทางสำรอง `inbox/shop-a-raw.md` ที่พิสูจน์แล้วว่าใช้ได้เมื่อเว็บบล็อก agent
 
 ## 2. ทำอะไร (ขั้นตอนมีเลข + ป้าย (นาที, S#) ทุกข้อ + คำสั่ง/พรอมป์เต็ม + path เต็ม)
 
@@ -51,7 +51,7 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 
    > # 04 · competitor report — 10 field ตายตัว + ที่มา
    >
-   > ใช้ใน M4 — 1 ร้าน = 1 ไฟล์ = 1 commit · ผลลัพธ์เขียนที่ `knowledge/competitors/YYYY-MM-DD-<slug>.md` (relative จาก `$B`, `<slug>` = อังกฤษตัวเล็ก คั่น `-`)
+   > ใช้ใน M4 — 1 ร้าน = 1 ไฟล์ = 1 commit · ผลลัพธ์เขียนที่ `knowledge/competitors/YYYY-MM-DD-shop-a.md` (ร้าน A) หรือ `knowledge/competitors/YYYY-MM-DD-shop-b.md` (ร้าน B) — relative จาก `$B`
    >
    > ## กติกา
    >
@@ -59,10 +59,10 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
    > 2. ไม่มีข้อมูล → พิมพ์ `not_found` บรรทัดเดียวใน field นั้น **ห้ามเดา ห้ามประมาณ ห้ามเติมให้ครบ**
    > 3. ห้ามใส่ตัวเลข (ราคา, ระยะ, เวลาเปิด) ที่ไม่มีในแหล่ง — ถ้าแหล่งบอก "ประมาณ 60–80" ให้เขียนตามนั้นพร้อมแหล่ง
    > 4. ทุกข้อความ factual ต้องมาจากหน้าที่อ้างจริง ไม่ใช่ความจำของ agent
-   > 5. ถ้าเว็บบล็อก/อ่านไม่ได้: บอกตรง ๆ แล้วใช้ path สำรอง (ผู้ใช้ copy หน้าเว็บลง `inbox/<slug>-raw.md` แล้วสั่ง "สรุปจากไฟล์นี้เท่านั้น")
+   > 5. ถ้าเว็บบล็อก/อ่านไม่ได้: บอกตรง ๆ แล้วใช้ path สำรอง (ผู้ใช้ copy หน้าเว็บลง `inbox/shop-a-raw.md` หรือ `inbox/shop-b-raw.md` แล้วสั่ง "สรุปจากไฟล์นี้เท่านั้น")
    > 6. เขียนเสร็จแล้ว **commit + push เอง** ด้วย subject `research(competitors): add <name> YYYY-MM-DD`
    >
-   > ## 10 field (ชื่อหัวข้อตรงกับ `templates/competitor-report.md`)
+   > ## 10 field (ชื่อหัวข้อตรงกับ `$G\templates\competitor-report.md`)
    >
    > 1. `## name` — ชื่อร้านตามป้าย/แผนที่
    > 2. `## address` — ที่อยู่ + ระยะจากร้านเรา (กม.)
@@ -92,13 +92,13 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
    >
    > ## เสร็จเมื่อ
    >
-   > - ไฟล์อยู่ที่ `knowledge/competitors/YYYY-MM-DD-<slug>.md` และมี 10 field ครบตามลำดับ
+   > - ไฟล์อยู่ที่ `knowledge/competitors/YYYY-MM-DD-shop-a.md` (หรือ `-shop-b.md` สำหรับร้าน B) และมี 10 field ครบตามลำดับ
    > - ทุก field มี `source:` + `accessed:` (วันที่จริง ไม่เป็นอนาคต) หรือ `not_found` — ไม่มี field ที่ว่างหรือใส่ `-`
    > - `## confidence` ≥3 แถว มี high/medium/low + เหตุผลทุกแถว
-   > - `check-report.ps1 -Repo $B -File <path> -Rules fields` และ `-Rules confidence` ผ่าน
+   > - `& "$G\scripts\check-report.ps1" -Repo $B -File knowledge\competitors\YYYY-MM-DD-shop-a.md -Rules fields` และ `-Rules confidence` ผ่าน
    > - commit 1 อัน subject `research(competitors): add <name> YYYY-MM-DD` และ push แล้ว
 
-2. `(50, S1)` วิจัยร้าน A — กติกาเหล็ก: ทุก field ต้องมี `source:` (URL) + `accessed:` (วันที่) หรือ `not_found` ตรง ๆ ห้ามเดา. agent เขียน `$B\knowledge\competitors\<YYYY-MM-DD>-<slug-a>.md` **และ commit + push เอง**:
+2. `(50, S1)` วิจัยร้าน A — กติกาเหล็ก: ทุก field ต้องมี `source:` (URL) + `accessed:` (วันที่) หรือ `not_found` ตรง ๆ ห้ามเดา. agent เขียน `$B\knowledge\competitors\2026-11-29-shop-a.md` **และ commit + push เอง** (ชื่อไฟล์ตายตัวเพราะ gate อ่าน; `2026-11-29` = วันที่วิจัยจริง — ถ้าคุณทำวันอื่น ให้เปลี่ยนวันที่แล้วใช้ค่าเดียวกันทุกที่ที่อ้างในไฟล์นี้):
    ```powershell
    git -C $B log -1 --format='%s %h'
    ```
@@ -112,17 +112,17 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 
    **S1 จบที่นี่** — ร้าน A อยู่ในประวัติ git แล้ว 1 commit ที่คุณเปิดอ่านทุกบรรทัด.
 
-4. `(50, S2)` วิจัยร้าน B — ทำเหมือนข้อ 2 (ไฟล์ใหม่ = commit ใหม่ ไม่รวมกับร้าน A)
+4. `(50, S2)` วิจัยร้าน B — ทำเหมือนข้อ 2 เป๊ะ ๆ ต่างกันแค่ไฟล์ `$B\knowledge\competitors\2026-11-29-shop-b.md` (ไฟล์ใหม่ = commit ใหม่ ไม่รวมกับร้าน A)
 5. `(20, S2)` review + commit ร้าน B — ทำเหมือนข้อ 3
 6. `(15, S2)` เขียน `## what-we-can-use` ของทั้งสองไฟล์ให้ชี้ของจริง (เช่น "โปร 2 ชม. ฟรี 1 ชม. ของร้าน B" ไม่ใช่ "ควรทำโปร") — 3 ข้อต่อไฟล์ แล้วให้ agent commit เพิ่ม (`docs(competitors): what-we-can-use for both shops`)
-7. `(40, S3)` **เอา 1 ข้อไปใช้**: เลือกข้อที่ถูกที่สุด แล้วสร้างโฟลเดอร์ถ้ายังไม่มี + เขียน `$B\knowledge\competitors\_action-<date>.md` 1 หน้า: ข้อที่เลือก / ทำอะไรสัปดาห์หน้า / วัดอะไร. แล้วขอให้ agent ร่างแคปชันจากข้อนั้น 1 อัน (ใช้ต่อใน M5):
+7. `(40, S3)` **เอา 1 ข้อไปใช้**: เลือกข้อที่ถูกที่สุด แล้วเขียน `$B\knowledge\competitors\_action-2026-11-29.md` 1 หน้า (โฟลเดอร์มีอยู่แล้วจาก `setup.ps1`): ข้อที่เลือก / ทำอะไรสัปดาห์หน้า / วัดอะไร. แล้วขอให้ agent ร่างแคปชันจากข้อนั้น 1 อัน (ใช้ต่อใน M5):
    ```powershell
-   New-Item -ItemType Directory -Force "$B\skills\ideas" | Out-Null
+   Test-Path "$B\knowledge\competitors"     # ต้องได้ True (ถ้า False → M1 ข้อ 6)
    ```
-8. `(20, S3)` ซ้อม **path สำรอง**: copy หน้าเว็บ 1 หน้า → `$B\inbox\<slug>-raw.md` (ใส่ `source:` บรรทัดบนสุด) → สั่ง "สรุปจาก `inbox/<slug>-raw.md` เท่านั้น" → ต้องได้ผลเท่าเดิม. นี่คือคำตอบสำหรับวันที่เว็บบล็อก agent
-9. `(15, S3)` reflect 1–3 บรรทัด (tag `#prompt`) + อัปเดต `$B\notes\capability-ledger.md` ถ้ามีแถวใหม่ + commit + push:
+8. `(20, S3)` ซ้อม **path สำรอง**: copy หน้าเว็บ 1 หน้า → `$B\inbox\shop-a-raw.md` (ใส่ `source:` บรรทัดบนสุด) → สั่ง "สรุปจาก `inbox/shop-a-raw.md` เท่านั้น" → ต้องได้ผลเท่าเดิม. นี่คือคำตอบสำหรับวันที่เว็บบล็อก agent
+9. `(15, S3)` reflect 1–3 บรรทัด (tag `#prompt`) + อัปเดต `$B\notes\capability-ledger.md` ถ้ามีแถวใหม่ + commit + push (commit เฉพาะของที่เข้า git — `notes/` ถูก gitignore):
    ```powershell
-   git -C $B add knowledge notes
+   git -C $B add knowledge/competitors knowledge/agent-lessons.md
    git -C $B commit -m "docs(knowledge): capstone action from competitor research"
    git -C $B push
    ```
@@ -131,11 +131,10 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 
 | path | ราก | ใครสร้างโฟลเดอร์ | หลักฐาน |
 | --- | --- | --- | --- |
-| `$B\knowledge\competitors\<date>-<slug-a>.md` | `$B` | `setup.ps1` | 10 field, commit ของ agent |
-| `$B\knowledge\competitors\<date>-<slug-b>.md` | `$B` | `setup.ps1` | 10 field, commit ของ agent |
-| `$B\knowledge\competitors\_action-<date>.md` | `$B` | ข้อ 7 | 3 หัวข้อ, commit ของคุณ |
-| `$B\inbox\<slug>-raw.md` | `$B` | ข้อ 8 | ทางสำรองที่พิสูจน์แล้ว |
-| `$B\skills\ideas\` | `$B` | ข้อ 7 (`New-Item`) | โฟลเดอร์ว่างได้, commit |
+| `$B\knowledge\competitors\2026-11-29-shop-a.md` | `$B` | `setup.ps1` (`knowledge\competitors\`) | 10 field, commit ของ agent |
+| `$B\knowledge\competitors\2026-11-29-shop-b.md` | `$B` | `setup.ps1` (`knowledge\competitors\`) | 10 field, commit ของ agent |
+| `$B\knowledge\competitors\_action-2026-11-29.md` | `$B` | ข้อ 7 (เขียนไฟล์) | 3 หัวข้อ, commit ของคุณ |
+| `$B\inbox\shop-a-raw.md` | `$B` | ข้อ 8 | ทางสำรองที่พิสูจน์แล้ว |
 | `$B\notes\capability-ledger.md` | `$B` | M1 ข้อ 14 | แถวใหม่ถ้ามี |
 
 ## 4. Gate (ตาราง: เงื่อนไข | producer | คำสั่งที่ตรวจ | บรรทัดที่ต้องเห็น)
@@ -144,16 +143,18 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 
 | เงื่อนไข | producer | คำสั่งที่ตรวจ | บรรทัดที่ต้องเห็น |
 | --- | --- | --- | --- |
-| ทั้งสองไฟล์มี 10 field ตามลำดับ ทุก field มี `source:` + `accessed:` ที่เป็นวันที่จริง หรือ `not_found` | agent เขียน (ข้อ 2, 4) | `& "$G\scripts\check-report.ps1" -Repo $B -File knowledge\competitors\<date>-<slug-a>.md -Rules fields` | `PASS check-report` |
-| `## confidence` ≥3 แถว ทุกแถวมี high/medium/low และมีเหตุผล | agent เขียน (ข้อ 2, 4) | `& "$G\scripts\check-report.ps1" -Repo $B -File knowledge\competitors\<date>-<slug-a>.md -Rules confidence` | `PASS check-report` |
-| 2 commit ล่าสุดที่แตะ `knowledge/competitors` มี subject ขึ้นต้น `research(competitors): ` และทุก commit ถูก push แล้ว (ahead=0, behind=0) | agent commit (ข้อ 2, 4) + `git push` | `git -C $B log --format='%s' -2 -- knowledge/competitors` แล้ว `& "$G\scripts\check-remote.ps1" -Repo $B` | `PASS upstream=origin/main` |
-| ไฟล์ทั้งโฟลเดอร์ `knowledge\competitors` เป็น UTF-8 ไม่มี BOM และคุณเปิด URL ของร้าน A ยืนยันเองได้ 1 รายการ (ถาม–ตอบ: ลาเต้ราคาเท่าไร เห็นเมื่อไร) | ข้อ 2 (`accessed:`) + คุณเปิดลิงก์ | `& "$G\scripts\check-encoding.ps1" -Repo $B -Path knowledge\competitors` | `PASS check-encoding files=` |
+| ทั้งสองไฟล์มี 10 field ตามลำดับ ทุก field มี `source:` + `accessed:` ที่เป็นวันที่จริง หรือ `not_found` | agent เขียน (ข้อ 2, 4) | `& "$G\scripts\check-report.ps1" -Repo $B -File knowledge\competitors\2026-11-29-shop-a.md -Rules fields` แล้วรันซ้ำด้วย `-File knowledge\competitors\2026-11-29-shop-b.md` | `PASS check-report` |
+| `## confidence` ≥3 แถว ทุกแถวมี high/medium/low และมีเหตุผล — ครบทั้งสองร้าน | agent เขียน (ข้อ 2, 4) | `& "$G\scripts\check-report.ps1" -Repo $B -File knowledge\competitors\2026-11-29-shop-a.md -Rules confidence` แล้วรันซ้ำด้วย `-File knowledge\competitors\2026-11-29-shop-b.md` | `PASS check-report` |
+| แต่ละรายงานมี **commit ที่เพิ่มไฟล์** ของตัวเอง (subject ขึ้นต้น `research(competitors): ` และแตะไฟล์เดียว) และทุก commit ถูก push แล้ว (ahead=0, behind=0) | agent commit (ข้อ 2, 4) + `git push` | `git -C $B log --diff-filter=A --name-only --format='%s' -- knowledge/competitors/2026-11-29-shop-a.md knowledge/competitors/2026-11-29-shop-b.md` แล้ว `& "$G\scripts\check-remote.ps1" -Repo $B` | `PASS upstream=origin/main` |
+| ไฟล์ทั้งโฟลเดอร์ `knowledge\competitors` เป็น UTF-8 ไม่มี BOM และคุณเปิด URL ของร้าน A **และร้าน B** ยืนยันเองได้ ร้านละ 1 รายการ (ถาม–ตอบ: ลาเต้ราคาเท่าไร เห็นเมื่อไร) | ข้อ 2, 4 (`accessed:`) + คุณเปิดลิงก์ | `& "$G\scripts\check-encoding.ps1" -Repo $B -Path knowledge\competitors` | `PASS check-encoding files=` |
+
+เหตุผลของ gate 3 (เขียนไว้เพราะเป็นข้อที่เปลี่ยนจากการนับ commit ล่าสุด): ข้อ 6 และ 9 commit `docs(...)` ทับไฟล์เดียวกันอีกครั้ง ถ้า gate ดู "2 commit ล่าสุด" มันจะเห็นแต่ `docs(...)` แล้วตกทั้งที่งานถูก — gate จึงดู **commit ที่ "เพิ่ม" ไฟล์** (`--diff-filter=A`) ซึ่งมีได้ครั้งเดียวต่อไฟล์ และไม่ถูกกวนด้วย commit แก้ไขทีหลัง. ถ้าไม่เห็น 2 subject ขึ้นต้น `research(competitors): ` = agent ยังไม่ได้ commit เอง (ข้อ 2, 4) หรือคุณ commit แทนมัน
 
 ## 5. ติดตรงไหน → คำสั่งปลด (3 ข้อ เขียนจากอาการ ไม่ใช่จากสาเหตุ)
 
 - ขึ้น `FAIL report ... field '...' has neither 'source:' nor 'not_found'` → agent เขียนบรรทัดบรรยายล้วน. ปลด (บังคับ schema แล้วรันซ้ำ):
   ```powershell
-  & "$G\scripts\check-report.ps1" -Repo $B -File knowledge\competitors\<date>-<slug-a>.md -Rules fields
+  & "$G\scripts\check-report.ps1" -Repo $B -File knowledge\competitors\2026-11-29-shop-a.md -Rules fields
   ```
   แล้วสั่ง agent: "ทุก field ต้องลงท้ายด้วย `source: <URL>` + `accessed: <YYYY-MM-DD>` หรือคำเดียวว่า `not_found` — เขียนทับทั้งไฟล์"
 - ขึ้น `FAIL exit=1 n commit(s) not pushed to origin/main` จาก `check-remote` → agent commit ได้แต่ push ไม่ได้ (ไม่มีสิทธิ์/remote เปลี่ยน). ปลด:
@@ -164,9 +165,9 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
   แล้วจดใน `knowledge/agent-lessons.md` ว่า agent ทำขั้นไหนไม่ได้ (tag `#permission`)
 - ขึ้น `FAIL check-report ... confidence has N row(s), need 3` หรือแถวไม่มีเหตุผล → agent ตัดตารางให้สั้น. ปลด:
   ```powershell
-  & "$G\scripts\check-report.ps1" -Repo $B -File knowledge\competitors\<date>-<slug-a>.md -Rules confidence
+  & "$G\scripts\check-report.ps1" -Repo $B -File knowledge\competitors\2026-11-29-shop-b.md -Rules confidence
   ```
-  แล้วสั่ง agent เติมตาราง 3 แถว `field` / `high|medium|low` / `เหตุผล 1 ประโยค` (เขียน high/medium/low เป็นคำเดียว ไม่ต้องมีขีดคั่น)
+  แล้วสั่ง agent เติมตาราง 3 แถว `field` / `high หรือ medium หรือ low` / `เหตุผล 1 ประโยค` (เขียนเป็นคำเดียว ไม่ต้องมีขีดคั่น)
 
 ## 6. ห้ามทำใน stage นี้
 

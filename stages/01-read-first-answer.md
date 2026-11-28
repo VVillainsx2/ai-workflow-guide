@@ -22,14 +22,40 @@ $B = 'C:\dev\cafe-brain'
 $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 ```
 
+**ช่องที่ต้องเติมมี 2 ช่องเท่านั้น — เติมที่ตารางนี้ที่เดียว** (ทุกที่ในไฟล์อ้างค่าจากที่นี่ ไม่มีช่องซ่อนที่อื่น):
+
+| ช่อง | ใครเติม | เติมเมื่อไร | ใช้ที่ |
+| --- | --- | --- | --- |
+| `<GUIDE_REPO>` | mentor | ก่อนส่งมอบไฟล์ | ข้อ 1 (`gh repo clone`) |
+| `<ZIP>` | คุณ | เมื่อ mentor ไม่ได้ให้ repo แต่ส่งไฟล์ .zip — ใส่ path ของไฟล์นั้น | ข้อ 1 (ทางสำรอง) |
+
+**ยังไม่มี `$G` บนเครื่องนี้ จึงยังรัน `check-machine` ไม่ได้** (สคริปต์นั้นอ่าน path ของ `$G`) — สภาพที่ต้องมี *ก่อน* มี guide ตรวจด้วยคำสั่งที่ไม่ต้องใช้ `$G` เลย (ใช้ PowerShell 5.1 ที่ติดมากับ Windows 11 ได้; `pwsh` 7 ค่อยมาตอนข้อ 2):
+
 ```powershell
-pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile minimal
+$PSVersionTable.PSVersion                        # ต้อง ≥ 5.1
+Get-ExecutionPolicy -Scope CurrentUser           # Restricted / Undefined = ยังใช้สคริปต์ไม่ได้ → ข้อ 2 ตั้งให้
+git --version                                    # ต้อง ≥ 2.40
+node -v                                          # ต้อง ≥ v20
+npm -v                                           # ต้องพิมพ์เลขเวอร์ชันออกมา (ใช้ในข้อ 4)
+gh --version                                     # ต้องมี (ใช้ข้อ 1, 5)
+gh auth status                                   # ต้องขึ้น "Logged in to github.com"
+(Get-PSDrive C).Free / 1GB                       # ต้อง ≥ 15 (GB)
+Test-NetConnection github.com -Port 443 -InformationLevel Quiet   # ต้องได้ True
 ```
 
-ต้องเห็นบรรทัดสุดท้าย `PASS check-machine profile=minimal` (ไม่ใช่แค่ exit 0 — design §2.2 ข้อ 10)
+| ถ้าค่าที่เห็นไม่ตรง | คำสั่งแก้ | ต้องเห็นหลังแก้ | ใช้ต่อที่ |
+| --- | --- | --- | --- |
+| ไม่มี/เก่า git | `winget install --id Git.Git --source winget` | `git --version` ≥ 2.40 | ข้อ 1, 15 |
+| ไม่มี/เก่า node หรือไม่มี `npm` | `winget install --id OpenJS.NodeJS.LTS --source winget` แล้วปิด terminal เปิดใหม่ | `node -v` ≥ v20 และ `npm -v` มีเลข | ข้อ 4 |
+| ไม่มี/เก่า `gh` | `winget install --id GitHub.cli --source winget` | `gh --version` พิมพ์เวอร์ชัน | ข้อ 1, 5 |
+| `gh auth status` ไม่ผ่าน | `gh auth login --web` | ขึ้น `Logged in to github.com` | ข้อ 5 |
+| พื้นที่ว่างไดรฟ์ C: < 15 GB | ย้าย/ล้างให้เหลือ ≥15 GB (repo 2 ตัว + `node_modules`) | `(Get-PSDrive C).Free / 1GB` ≥ 15 | ข้อ 3 |
+| `Test-NetConnection` = False | ต่อเน็ต/ตั้ง proxy ก่อน | `... -InformationLevel Quiet` = True | ข้อ 1, 4 |
 
-- สภาพที่ต้องมี: Windows 11, `pwsh` 7 อยู่ใน PATH, ใช้ `C:\dev\` (สั้น ไม่มีอักษรไทย), มีข้อมูลร้านจริงในมืออย่างน้อย เมนู+ราคา และใบเสร็จ/ต้นทุน 5 อย่าง, และ **ยังไม่มี** `$G` บนเครื่องนี้
-- ถ้าไม่ครบ: ถ้าไม่มี `pwsh` → ทำข้อ 2 ก่อนแล้วกลับมาที่นี่; ถ้าข้อมูลร้านไม่ครบ → ทำข้อ 8 ด้วย 3 วัตถุ (ยังได้ตัวเลข) **ห้ามใช้ข้อมูลปลอมหรือราคาจากความจำ**
+**การเรียก `check-machine` ครั้งแรกของหลักสูตรคือข้อ 3** — หลังข้อ 1 ได้ `$G` มาแล้วเท่านั้น ไม่ใช่ที่นี่
+
+- สภาพที่ต้องมี: Windows 11, ใช้ `C:\dev\` (สั้น ไม่มีอักษรไทย/ช่องว่าง), มีข้อมูลร้านจริงในมืออย่างน้อย เมนู+ราคา และใบเสร็จ/ต้นทุน 5 อย่าง, และ **ยังไม่มี** `$G` บนเครื่องนี้
+- ถ้าไม่ครบ: ตารางข้างบนคือด่านแรก — แก้ให้ผ่านก่อน; ถ้าข้อมูลร้านไม่ครบ → ทำข้อ 8 ด้วย 3 วัตถุ (ยังได้ตัวเลข) **ห้ามใช้ข้อมูลปลอมหรือราคาจากความจำ**
 - กฎที่ต้องอ่านก่อนเริ่ม: ตัวเลขจาก S1 คือ **ตัวเลขที่ยังไม่ตรวจ** ห้ามใช้ตัดสินราคา — ใช้ได้หลังผ่านข้อ 12 เท่านั้น
 
 ## 1. ได้อะไรสัปดาห์นี้ (การกระทำกับร้าน ไม่ใช่ความรู้)
@@ -47,18 +73,24 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile minimal
    $B = 'C:\dev\cafe-brain'
    $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
    ```
-1. `(10, S1)` **เอา repo guideline มาที่เครื่อง.** ไฟล์นี้มีช่องแทนค่า **ช่องเดียวเท่านั้น**: `GUIDE_REPO` — mentor เติมก่อนส่งมอบ. ลำดับตายตัว ไม่มี "หรือ" ให้เลือก:
+1. `(10, S1)` **เอา repo guideline มาที่เครื่อง.** ช่องแทนค่ามี 2 ช่อง (ตารางในข้อ 0): `GUIDE_REPO` (mentor เติม) และ `ZIP` (คุณเติมถ้าได้ไฟล์มา). ลำดับตายตัว ไม่มี "หรือ" ให้เลือก:
    ```powershell
-   # ถ้าในไฟล์ยังเห็น <GUIDE_REPO> อยู่: mentor ยังไม่เติม — ถามเขา 1 คำถามแล้วรอ (ห้ามเดา slug)
+   # ทางที่ 1 (ปกติ): mentor เติม <GUIDE_REPO> ไว้แล้ว — ห้ามเดา slug เอง
    gh repo clone <GUIDE_REPO> C:\dev\ai-workflow-guide
 
-   # ทางเดียวที่เหลือ (ไม่ใช่ทางเลือกที่ต้องเดา): ถ้าคำสั่งข้างบนล้ม หรือบรรทัดล่างได้ False
-   # ให้ถามผู้เรียนคำถามเดียว: "mentor ส่งไฟล์ .zip มาหรือไม่ อยู่ที่ path ไหน" แล้วรัน:
-   if (-not (Test-Path "$G\scripts\bootstrap.ps1")) {
-     Expand-Archive -Path <ZIP> -DestinationPath C:\dev -Force
-   }
+   # ทางที่ 2 (สำรองทางเดียว): clone ล้ม หรือ mentor ส่ง .zip มา
+   # ถาม 1 คำถามว่า "ไฟล์ .zip อยู่ที่ path ไหน" แล้วใส่ค่านั้นใน $zip
+   $zip = '<ZIP>'
+   $tmp = Join-Path $env:TEMP ('guide-unzip-' + (Get-Date -f yyyyMMddHHmmss))
+   Expand-Archive -LiteralPath $zip -DestinationPath $tmp -Force
+   Test-Path (Join-Path $tmp 'scripts\bootstrap.ps1')    # ต้องได้ True = โครง zip ถูก (สคริปต์อยู่ที่ราก)
+   New-Item -ItemType Directory -Force $G | Out-Null
+   Copy-Item -Path (Join-Path $tmp '*') -Destination $G -Recurse -Force
    Test-Path "$G\scripts\bootstrap.ps1"     # ต้องได้ True ก่อนไปข้อ 2 — False = หยุด stage และบอก mentor
    ```
+   **ห้ามแตก zip ทับ `C:\dev` ทั้งโฟลเดอร์** — แตกเข้า `$tmp` ตรวจว่า `scripts\bootstrap.ps1` อยู่ที่รากก่อน แล้วคัดลอกเฉพาะเนื้อเข้า `$G` (คำสั่งข้างบนทำแบบนั้นอยู่แล้ว).
+
+   **ถ้า mentor ไม่ตอบ (เพดาน 10 นาที):** รอไม่เกิน 10 นาที แล้วทำตามค่าเริ่มต้นที่เขียนไว้ — `Test-Path "$G\scripts\check-machine.ps1"`: True = repo มาถึงเครื่องแล้ว ให้ไปข้อ 2 ต่อ; False = หยุด stage ที่ข้อ 1 แล้วเอาเวลาไปเตรียมข้อมูลร้าน (ใบเสร็จ/เมนูให้ครบ 5 วัตถุ) **ห้ามเดา slug ของ repo เอง**
 2. `(17, S1)` **bootstrap ด้วย PowerShell 5.1 + เปิดใช้สคริปต์ในเครื่อง** (ตอนนี้ยังไม่มี pwsh 7):
    ```powershell
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$G\scripts\bootstrap.ps1"
@@ -72,12 +104,12 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile minimal
    (git -C $G rev-parse --short HEAD).Trim() | Set-Content "$S\guide-version.txt"
    Test-Path "$S\guide-version.txt"              # ต้องได้ True ที่ %LOCALAPPDATA%\cafe-brain
    ```
-3. `(10, S1)` ตรวจเครื่องด้วยโพรไฟล์ที่ยังไม่ต้องมี `$B`:
+3. `(10, S1)` **ครั้งแรกของ `check-machine`** (ตอนนี้มี `$G` แล้ว) ด้วยโพรไฟล์ที่ยังไม่ต้องมี `$B`:
    ```powershell
    pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile minimal
    ```
-   ต้องเห็น `PASS check-machine profile=minimal` (โพรไฟล์นี้ไม่ต้องมี `$B` — นั่นคือการออกแบบ ไม่ใช่บั๊ก)
-4. `(10, S1)` ติดตั้ง CLI ที่เหลือ:
+   ต้องเห็น `PASS check-machine profile=minimal` (โพรไฟล์นี้ไม่ต้องมี `$B` — นั่นคือการออกแบบ ไม่ใช่บั๊ก). สคริปต์นี้ตรวจซ้ำด่านของข้อ 0 (git/node/พื้นที่/execution policy/ไทย) — รอบนี้จึงเป็นรอบยืนยัน ไม่ใช่รอบแรกที่คุณเจอปัญหา
+4. `(10, S1)` ติดตั้ง CLI ที่เหลือ (ต้องมี node/npm/gh จากข้อ 0 แล้ว — ถ้ายังไม่มี กลับไปตารางข้อ 0):
    ```powershell
    node -v
    git --version
@@ -93,11 +125,11 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile minimal
    Pop-Location
    git -C $B status -sb          # จะขึ้น "No commits yet on master" หรือ main — ปกติทั้งคู่
    ```
-6. `(10, S1)` สร้างโครงสมองของร้าน — **10 โฟลเดอร์** (`personal business knowledge knowledge/competitors decisions inbox skills content scratch notes`), `AGENTS.md` v0, `.gitignore`, `content/published.md`, `knowledge/agent-lessons.md`:
+6. `(10, S1)` สร้างโครงสมองของร้าน — **10 โฟลเดอร์** (`personal business knowledge knowledge/competitors decisions inbox skills content scratch notes`) + `.claude\` (ที่อยู่ของ `settings.json` ใน M2), `AGENTS.md` v0, `.gitignore`, `content/published.md`, `knowledge/agent-lessons.md`:
    ```powershell
    & "$G\scripts\setup.ps1" -Profile brain -Root $B
    ```
-   ต้องเห็น `PASS setup root=... folders=10 ...`
+   ต้องเห็น `PASS setup root=... folders=10 ... claude=1`
 7. `(5, S1)` ⟨ยืนยัน⟩ เก็บสัญญา CLI จริงของเครื่องนี้ (ขั้นนี้อยู่หลังข้อ 6 เพราะ `notes\` เพิ่งถูกสร้างที่นั่น):
    ```powershell
    claude --help | Set-Content -Encoding utf8NoBOM "$B\notes\cli-contract.md"
