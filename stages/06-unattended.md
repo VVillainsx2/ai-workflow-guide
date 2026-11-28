@@ -152,8 +152,29 @@ if (Get-ScheduledTask -TaskName cafe-weekly -ErrorAction SilentlyContinue) { Tes
    คือ **รอบจริง (b)** เพราะฉะนั้นรอบ (b2) ต้องมีเนื้อหาต่างจาก (b) (ถ้าซ้ำ ตัวห่อติด `duplicate: True`) — prompt บังคับอยู่แล้ว
    (เลือกมุม/เมนูต่างจาก 2 draft ล่าสุด)
 7. `(45, S3)` **พิสูจน์ watchdog 4 เคส เรียงตามลำดับนี้เท่านั้น** (watchdog ตัดสินจาก run scheduled *ล่าสุด* การสลับลำดับทำให้เคสถัดไปขัดกันเอง):
-   - **(a) ไม่มีใครรันเลย:** `Disable-ScheduledTask -TaskName cafe-weekly` → `Start-ScheduledTask -TaskName cafe-watchdog; Start-Sleep 20`
-     → ต้องเกิด `$B\inbox\NEEDS-HUMAN-<date>.md`; `Enable-ScheduledTask -TaskName cafe-weekly` → รัน watchdog อีกครั้ง → flag หาย
+   - **(a) ไม่มีใครรันเลย:** ข้อ 6 เพิ่งสร้าง `last-success.txt` สด ๆ — ยิง watchdog ตรง ๆ มันจึงตอบ `PASS no flag, last success ok`
+     ไม่ใช่เพราะระบบดี แต่เพราะ heartbeat ยังใหม่. ต้อง **ย้าย heartbeat ออกก่อนแล้วคืนทันที** ในบล็อกเดียว:
+     ```powershell
+     Rename-Item "$S\last-success.txt" "$S\last-success.bak" -Force        # ย้าย ไม่ใช่ลบ — คืนในบรรทัดที่ 5 ของบล็อกนี้
+     Disable-ScheduledTask -TaskName cafe-weekly | Out-Null                # กันรอบจริงแทรกกลาง drill
+     & "$G\scripts\watchdog.ps1" -Repo $B; $LASTEXITCODE                   # ต้อง 2
+     Get-Content (Join-Path $B ('inbox\NEEDS-HUMAN-' + (Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) + '.md'))
+     Rename-Item "$S\last-success.bak" "$S\last-success.txt" -Force        # คืน heartbeat (LastWriteTime เดิม)
+     Enable-ScheduledTask -TaskName cafe-weekly | Out-Null
+     & "$G\scripts\watchdog.ps1" -Repo $B; $LASTEXITCODE                   # ต้อง 0 → watchdog ลบ flag เอง
+     ```
+     "ห้ามลบ" ใน §6 พูดถึง **content state** (`$S\last-content-sha.txt` ซึ่งเป็นตัวตัดสิน `duplicate`) ไม่ใช่ heartbeat ตัวนี้ —
+     การย้าย `last-success.txt` ชั่วคราวเพื่อซ้อมเป็นสิ่งที่ตั้งใจ และคืนในบล็อกเดียวกัน; สิ่งที่ผิดคือปล่อยให้มันหายถาวร
+     หรือเขียนมันตอน exit ≠ 0 (แบบ (b)) — ทั้งสองข้อ §6 ยังห้ามเต็มที่.
+     จดเป็น `## drill W1` — ค่า `observed:` ต้องเป็นบรรทัด `reason:` ที่เห็นจริงในไฟล์ flag ไม่ใช่คำอธิบายของคุณ:
+     ```markdown
+     ## drill W1 — watchdog เห็นว่าไม่มีรอบสำเร็จเลย (2026-12-01)
+
+     date: 2026-12-01
+     cmd: Rename-Item "$S\last-success.txt" "$S\last-success.bak" -Force; & "$G\scripts\watchdog.ps1" -Repo $B
+     observed: exit=2 · NEEDS-HUMAN-<date>.md บรรทัด reason:  no successful scheduled run ever recorded (last-success.txt missing) · คืนไฟล์แล้วรันซ้ำได้ exit=0 และ flag ถูกลบ
+     #verify
+     ```
    - **(b) รันแล้วแต่ล้ม:** `(git -C $B config --get user.email) | Set-Content $B\notes\email-backup.txt` → `git -C $B config user.email ""`
      → `Start-ScheduledTask -TaskName cafe-weekly; Start-Sleep 60` → log ใหม่ต้องมี `exit_code: 5` และ `commit_new: False`
      และ `$S\last-success.txt` **ไม่ถูกแตะ** (`(Get-Item "$S\last-success.txt").LastWriteTime` เท่าเดิม) → รัน watchdog → flag ต้องเกิด
@@ -166,7 +187,7 @@ if (Get-ScheduledTask -TaskName cafe-weekly -ErrorAction SilentlyContinue) { Tes
      do { Start-Sleep 5; $now = (Get-ChildItem "$B\inbox\weekly-log-*.md" | Sort-Object LastWriteTime | Select-Object -Last 1).FullName } while ($now -eq $prev -and (Get-Date) -lt $deadline)
      Get-Content $now -TotalCount 12        # ต้องเห็น exit_code: 0 และ commit_new: True
      Start-ScheduledTask -TaskName cafe-watchdog; Start-Sleep 20
-     Test-Path "$B\inbox\NEEDS-HUMAN-$(Get-Date -f 'yyyy-MM-dd').md"   # ต้อง False
+     Test-Path (Join-Path $B ('inbox\NEEDS-HUMAN-' + (Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) + '.md'))   # ต้อง False
      ```
    - **(c) สภาพปกติยืนยันซ้ำ:** `& "$G\scripts\watchdog.ps1" -Repo $B; $LASTEXITCODE` = 0 และ
      `& "$G\scripts\check-runs.ps1" -Repo $B -Consecutive 3; $LASTEXITCODE` = **3 (`SKIP`)** — ถูกต้องแล้ว เพราะ stage นี้ยังไม่มี 3 รอบที่มีสิทธิ์นับ
@@ -182,9 +203,17 @@ if (Get-ScheduledTask -TaskName cafe-weekly -ErrorAction SilentlyContinue) { Tes
    **ผลข้างเคียงที่ต้องรู้:** การลบ task ล้างประวัติการรัน (`LastRunTime` กลายเป็น 1999-11-30, `LastTaskResult` = 267011)
    นี่คือเหตุผลที่ gate ข้อ 2 อ่าน `task_last_run:` ที่ `weekly-content.ps1` บันทึกไว้ใน log ณ เวลารัน ไม่ใช่ `Get-ScheduledTaskInfo` สด ๆ —
    ถ้า gate อ่านค่าสด มันจะตกทันทีหลังข้อนี้ทั้งที่งานถูกทุกข้อ
-9. `(20, S3)` ตั้งเวลา 10 นาที/สัปดาห์ของตัวเอง เขียนลง `$B\notes\runbook.md` หัวข้อ "weekly routine" 4 บรรทัดตายตัว:
-   อ่าน draft → โพสต์/ตัด → `git -C $B push` → 1 บรรทัดใน `agent-lessons.md` — และ **push รอบ (b2) ตอนนี้เลย**
-   (`git -C $B push`) เพราะรอบ scheduled ไม่ push ให้ (การขึ้น GitHub เป็นการกระทำของเขา ไม่ใช่ของ agent)
+9. `(20, S3)` ตั้งเวลา 10 นาที/สัปดาห์ของตัวเอง เขียนลง `$B\notes\runbook.md` หัวข้อ "weekly routine" **5 บรรทัดตายตัว**:
+   อ่าน draft → โพสต์/ตัด → **เติม 1 แถวต่อ 1 โพสต์ที่ออกจริงใน `$B\content\published.md`** → `git -C $B push` → 1 บรรทัดใน `agent-lessons.md`
+   แถวต้องมี **4 คอลัมน์** ตามหัวตารางที่ `setup.ps1` สร้าง (`| date | platform | file | published_by |`) ห้ามเว้นช่อง (ช่องไหนไม่มีค่าให้เขียน `-`):
+   ```powershell
+   Add-Content "$B\content\published.md" -Encoding utf8NoBOM `
+     -Value "| $((Get-Date).ToString('yyyy-MM-dd')) | ig | inbox/weekly-<stamp>.md | <ชื่อเจ้าของ> |"
+   & "$G\scripts\check-table.ps1" -File "$B\content\published.md" -Cols 4 -Min 1   # ทุกครั้งหลังเติม: PASS check-table cols=
+   ```
+   โพสต์ 2 อัน/สัปดาห์ × 3 สัปดาห์ของ loop = **6 แถว** (แถวแรกจาก M5 ยังอยู่ → 7) — นี่คือของที่นับได้ด้วย
+   `check-table -Cols 4 -Min 6` ใน M8 gate 6; ถ้าวันไหนไม่ได้โพสต์ ห้ามเติมแถว (แถว = โพสต์ที่ออกจริงเท่านั้น)
+   และ **push รอบ (b2) ตอนนี้เลย** (`git -C $B push`) เพราะรอบ scheduled ไม่ push ให้ (การขึ้น GitHub เป็นการกระทำของเขา ไม่ใช่ของ agent)
 10. `(15, S3)` ถ้ามีอะไรล้มในข้อ 4–9 ให้แก้ให้ผ่านทั้งหมดใน 15 นาทีนี้ (กันชนของ session) — ถ้าไม่มีอะไรล้ม ใช้เวลานี้จดว่าทำไมไม่ล้ม
 
 <!-- เวลา: S1 = 2+18+20+40 = 80/80 · S2 = 25+25+40 = 90/95 · S3 = 45+15+20+15 = 95/95 · รวม 265 vs 270 (ใน ±10%) -->
@@ -195,7 +224,8 @@ if (Get-ScheduledTask -TaskName cafe-weekly -ErrorAction SilentlyContinue) { Tes
 | --- | --- | --- | --- |
 | `$B\inbox\weekly-<stamp>.md` | `$B` | `setup.ps1` (มีแล้ว) | commit `chore(weekly): draft <stamp>` + push แล้ว |
 | `$B\inbox\weekly-log-<stamp>.md` | `$B` | `setup.ps1` (มีแล้ว) | header ครบ รวม `task_last_run:` และ `content_sha:` |
-| `$B\notes\runbook.md` | `$B` | มีแล้ว | gitignored, 4 บรรทัด "weekly routine" |
+| `$B\notes\runbook.md` | `$B` | มีแล้ว | gitignored, "weekly routine" 5 บรรทัด (รวมการเติมแถว `published.md`) |
+| `$B\content\published.md` | `$B` | `setup.ps1` (มีแล้ว) | 1 แถว/โพสต์ที่ออกจริง (4 คอลัมน์, `check-table -Cols 4`) — 3 สัปดาห์ = 6 แถว |
 | `$S\schedule.json` | `$S` | ข้อ 5 (`Set-Content "$S\schedule.json"` — ไม่ใช่ `bootstrap.ps1`) | หน้าต่าง trigger ที่ `check-runs` ใช้ตัดสิน |
 | `$S\runs.jsonl` + `$S\last-success.txt` + `$S\last-content-sha.txt` | `$S` | `weekly-content.ps1` | นอกรีโป, ไม่เคยเข้า git |
 | `$B\knowledge\agent-lessons.md` | `$B` | M1 ข้อ 14 | 4 drill W1–W4, committed |
@@ -205,7 +235,7 @@ if (Get-ScheduledTask -TaskName cafe-weekly -ErrorAction SilentlyContinue) { Tes
 | เงื่อนไข | producer | คำสั่งที่ตรวจ | บรรทัดที่ต้องเห็น |
 | --- | --- | --- | --- |
 | log **ล่าสุด** (`trigger: scheduled` จากรอบ b2) มี `exit_code: 0`, `agent_exit: 0`, `draft_exists: True`, `commit_new: True`, `git_commit_exit: 0`, `post_count` ≥3, `needs_data: False`, `file_bytes` ≥200, `watchdog_last_run:` ไม่ใช่ `MISSING` และทุกบล็อก `## post` ผ่าน schema | `weekly-content.ps1` เขียนทุกฟิลด์เอง + `check-copy` ตรวจรูป draft | `& "$G\scripts\check-copy.ps1" -Repo $B -Latest -Draft` | `PASS check-copy` |
-| `task_last_run:` ใน log เดียวกันต่างจาก `started:` ของมันเอง ≤2 นาที (Task Scheduler ประทับเวลาตอนรัน — รอบที่พิมพ์เองจะได้ `task_last_run` ของรอบ scheduled ก่อนหน้า จึงไม่ตรง) | `weekly-content.ps1` เขียน `started:` จาก `Get-Date` และ `task_last_run:` จาก `Get-ScheduledTaskInfo` ณ วินาทีนั้น | `Select-String -Path "$B\inbox\weekly-log-*.md" -Pattern '^started: ','^task_last_run: '` (อ่านคู่ของไฟล์ล่าสุด) | `task_last_run: 2` (สองบรรทัดห่างกัน ≤2 นาที) |
+| `task_last_run:` ใน log ล่าสุดเป็นเวลาเดียวกับ `started:` ของรอบนั้น (±2 นาที เทียบด้วยตา) และตรงกับ `Get-ScheduledTaskInfo` — รอบที่กดรันเองจะได้ `task_last_run` ของรอบ scheduled ก่อนหน้า จึงไม่ตรง. ไม่มีสคริปต์ไหนพิมพ์ `task_last_run:` เป็นตัวเลขเปล่า ๆ มันพิมพ์ **ISO timestamp** | `weekly-content.ps1` เขียน `started:` จาก `Get-Date` และ `task_last_run:` จาก `Get-ScheduledTaskInfo` ณ วินาทีนั้น | `$log = (Get-ChildItem "$B\inbox\weekly-log-*.md" &#124; Sort-Object LastWriteTime &#124; Select-Object -Last 1).FullName; Select-String -Path $log -Pattern '^started: ','^task_last_run: '; Get-ScheduledTaskInfo -TaskName cafe-weekly &#124; Select-Object LastRunTime` | `task_last_run: <ISO>` (เช่น `2026-12-01T08:00:04` — เป็น **รูปแบบ** ไม่ใช่ข้อความตายตัว) ห่างจาก `started:` ≤2 นาที และเท่ากับ `LastRunTime` (ถ้าไม่ตรง ให้ดู `LastTaskResult` แล้วไล่ตาม §5) |
 | commit ที่แตะ draft มี subject `chore(weekly): draft <stamp>` | `weekly-content.ps1` (commit message ตายตัว บรรทัด `git commit -m "chore(weekly): draft $stamp"`) + git | `git -C $B log -1 --format=%s -- "inbox/weekly-<stamp>.md"` | `chore(weekly): draft ` |
 | draft ขึ้น GitHub แล้ว (`ahead=0`) | `check-remote.ps1` | `& "$G\scripts\check-remote.ps1" -Repo $B` | `PASS upstream=` |
 | 4 เคส watchdog ถูกพิสูจน์และจดครบตามรูปแบบ §3.1 (`date:` + `cmd:` + `observed:`) รวมเคส (b) ที่แสดง `exit_code: 5` และ `last-success` ไม่ขยับ | `watchdog.ps1` เขียน flag + ผู้เรียนจด drill | `& "$G\scripts\check-notes.ps1" -Repo $B -File knowledge\agent-lessons.md -Need W1,W2,W3,W4` | `PASS check-notes drills=` |
@@ -227,6 +257,9 @@ if (Get-ScheduledTask -TaskName cafe-weekly -ErrorAction SilentlyContinue) { Tes
   `pwsh -NoProfile -File "$G\scripts\weekly-content.ps1" -Repo $B -Guide $G -Trigger manual` 1 ครั้ง (รอบนี้ไม่ถูกนับ — ถูกต้อง)
 - ขึ้น `duplicate: True` ใน log → เนื้อรอบนี้เหมือนรอบก่อน: เปลี่ยน brief/มุมแล้วรอรอบหน้า — **ห้ามลบ `$S\last-content-sha.txt` เพื่อให้ผ่าน**
 - ขึ้น `SKIP 0 eligible run(s)` จาก `check-runs` → อ่านคอลัมน์ `verdict` ที่มันพิมพ์ (`exit!=0` / `outside window` / `duplicate content`) แล้วแก้ที่สาเหตุนั้น
+- `task_last_run:` ใน log ไม่ตรงกับ `started:` → รอบนั้นมาจาก `Start-ScheduledTask` ที่กดเอง (ยังผ่าน scheduler แต่ `LastRunTime` เป็นของรอบก่อน)
+  หรือ task ถูกลบ-ลงทะเบียนใหม่ตอนทำข้อ 8 (ซึ่งล้างประวัติการรันเป็น 1999-11-30/267011): ปล่อยให้รอบจันทร์จริงรันหนึ่งครั้งแล้วอ่าน log ใหม่
+  — ค่าที่ต้องได้คือ `task_last_run: <ISO>` ที่ห่างจาก `started:` ไม่เกิน 2 นาที
 
 ## 6. ห้ามทำใน stage นี้
 

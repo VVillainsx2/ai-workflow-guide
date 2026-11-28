@@ -76,10 +76,11 @@ Test-Path "$B\notes\cli-contract.md"                             # ต้อง�
    - `negative:` มี exit code ≠ 0 จริง
    - ไม่มีการเดา owner/repo หรือ version ในบันทึก — ทุกค่ามาจากคำสั่งที่รันใน session นี้
    ````
-3. `(20, S1)` **ทำ `negative:` เอง 1 ครั้ง** — รันคำสั่งที่ควรล้มด้วยมือ แล้วดู `$LASTEXITCODE` ไม่ใช่ดูข้อความ:
+3. `(20, S1)` **ทำ `negative:` เอง 1 ครั้ง** — รันคำสั่งที่ควรล้มของ **tool ที่เพิ่งติดตั้ง**ด้วยมือ แล้วดู `$LASTEXITCODE` ไม่ใช่ดูข้อความ:
    ```powershell
-   & claude --definitely-not-a-flag; $LASTEXITCODE     # ต้อง ≠ 0 และต้องจดโค้ดจริงที่ได้
+   & <tool> --definitely-not-a-flag; $LASTEXITCODE     # แทน <tool> ด้วยชื่อ tool ที่เพิ่งติดตั้ง (เช่น claude) — ต้อง ≠ 0
    ```
+   แล้วจดโค้ดที่ได้ต่อท้ายบรรทัด `negative:` ของบล็อก tool นั้นใน `$B\notes\tooling-log.md` (เช่น `negative: <tool> --definitely-not-a-flag -> exit 1`) — `check-proof` ไม่ parse ตัวเลขนี้ มันเช็กแค่ว่า label มีค่า; ตัวเลขคือหลักฐานที่**คุณ**ยืนยันว่าเครื่องพิสูจน์แล้ว
 4. `(15, S1)` ตรวจหลักฐาน: `& "$G\scripts\check-proof.ps1" -Repo $B -Tool <name>` ต้อง `PASS`; ถ้าติดตั้งล้ม บันทึก `finding:` + output ดิบ + ทางถอย (pin version) —
    **ห้ามติดตั้งแบบ "ลองไปเรื่อย ๆ" เกิน 20 นาที**
 
@@ -95,8 +96,9 @@ Test-Path "$B\notes\cli-contract.md"                             # ต้อง�
    # fault 0 — ดู bytes ก่อน: ไฟล์ดีต้องเป็น UTF-8 ไม่มี BOM
    Format-Hex "$B\business\menu.md" | Select-Object -First 2
 
-   # fault A — terminal decode (ไฟล์ไม่เสีย): 5.1 อ่าน no-BOM เป็น CP874
-   powershell.exe -NoProfile -Command "Get-Content business\menu.md" | Select-Object -First 1
+   # fault A — terminal decode (ไฟล์ไม่เสีย): powershell.exe 5.1 อ่าน no-BOM เป็น CP874
+   # ใช้ path เต็ม ($B) ไม่ใช่ relative — ไม่งั้น cwd อื่นจะได้ "cannot find path" แทน mojibake ที่ต้องการโชว์
+   powershell.exe -NoProfile -Command "Get-Content -LiteralPath '$B\business\menu.md'" | Select-Object -First 1
    (Get-FileHash "$B\business\menu.md").Hash    # ต้องเท่าเดิมก่อน/หลัง -> ไฟล์ไม่ถูกแตะ
 
    # fault B — เขียนผิด encoding (BOM ผิด): UTF-16LE มี BOM FF FE (ไฟล์ใหม่ จึงไม่แตะ menu.md)
@@ -128,8 +130,26 @@ Test-Path "$B\notes\cli-contract.md"                             # ต้อง�
 
 **S2 จบที่นี่** — ได้ `menu.md` ที่กลับมาเท่าเดิม (พิสูจน์ด้วย `check-text`) + 2 drill ที่จดแล้ว
 
-8. `(25, S3)` **drill D4 — secret:** สร้าง key ปลอม `sk-test-...` ใน branch ที่ไม่ push → ลบบรรทัด + `git commit --amend` + `git branch -D`
-   → `git -C $B grep 'sk-test-' $(git -C $B rev-list --all)` ต้องว่าง. บทเรียน: **rotate ก่อน เขียนประวัติทีหลัง**
+8. `(25, S3)` **drill D4 — secret:** ใน branch ชื่อ `try/secret` (แตกจาก `main`) ใส่ key ปลอม `sk-test-...` → commit → ลบบรรทัด + `git commit --amend` → พิสูจน์ว่า amend ทำงานแล้วจึงกลับ `main` **ก่อน** ลบ branch (ลบ branch ที่กำลังอยู่ไม่ได้):
+   ```powershell
+   git -C $B switch -c try/secret main
+   Set-Content "$B\scratch\secret-demo.txt" -Value 'OPENAI_API_KEY=sk-test-1234567890'
+   git -C $B add -f scratch/secret-demo.txt                 # scratch/ ถูก gitignore -> ต้อง -f
+   git -C $B commit -m "chore(scratch): demo secret"
+   git -C $B log -1 --format='%h %s'                        # (a) sha ก่อน amend — จดไว้เทียบ
+
+   (Get-Content "$B\scratch\secret-demo.txt") -replace 'sk-test-\S+', 'REMOVED' | Set-Content "$B\scratch\secret-demo.txt"
+   git -C $B add -f scratch/secret-demo.txt
+   git -C $B commit --amend --no-edit
+   git -C $B log -1 --format='%h %s'                        # (b) sha เปลี่ยน = amend เกิดจริง (หลักฐาน D4)
+   git -C $B show HEAD:scratch/secret-demo.txt              # เนื้อใน commit ใหม่ = REMOVED ไม่มี sk-test- แล้ว
+   git -C $B grep 'sk-test-' (git -C $B rev-list --all); $LASTEXITCODE   # ต้อง = 1 (ไม่พบในทุก ref)
+
+   git -C $B switch main                                    # กลับ main ก่อน แล้วค่อยลบ
+   git -C $B branch -D try/secret
+   ```
+   หลักฐานของ D4 อยู่ที่ผลของ `git log -1 --format='%h %s'` **หลัง** amend (sha เปลี่ยนจาก (a)) + `git show HEAD:scratch/secret-demo.txt` (ขึ้น `REMOVED`) + `$LASTEXITCODE` = 1 จาก `git grep` — จดทั้งสามค่าลง `agent-lessons.md` (หลักฐานนี้ยังอยู่หลัง amend เพราะอ่านจาก commit ปัจจุบัน ไม่ใช่จาก working tree)
+   บทเรียน: `--amend` เขียน commit ใหม่ทับ แต่ **ไม่ได้ลบ object เดิม** (ยังอยู่ใน reflog) และ `git grep --all` เห็นแค่ ref — ดังนั้น **rotate key ก่อน เขียนประวัติทีหลัง**
 9. `(10, S3)` **drill D5 — upgrade ทำพัง (อ่าน+ทำ):** `git -C $B tag pre-upgrade-$(Get-Date -f 'yyyy-MM-dd')` ก่อนอัปเกรดทุกครั้ง;
    ถอยด้วยการติดตั้ง version เดิม ไม่ใช่แก้ config มั่ว
 10. `(15, S3)` เขียน `$B\notes\runbook.md` — 5 อาการที่เจอ/อาจเจอ → 1 คำสั่งแรกที่ต้องรัน (สั้นพอจะอ่านตอนตื่นตระหนก)
@@ -175,7 +195,7 @@ Test-Path "$B\notes\cli-contract.md"                             # ต้อง�
 
 | เงื่อนไข | producer | คำสั่งที่ตรวจ | บรรทัดที่ต้องเห็น |
 | --- | --- | --- | --- |
-| tool ใหม่มีหลักฐาน 5 บรรทัดครบ (`version` `where` `sha256` `ran` `negative`) และ `negative:` เป็น exit ≠ 0 ที่เขารันเอง | `check-proof.ps1` อ่านบล็อกของ tool ใน `notes\tooling-log.md` | `& "$G\scripts\check-proof.ps1" -Repo $B -Tool <name>` | `PASS check-proof tool=` |
+| tool ใหม่มี label ครบ 5 ตัว (`version` `where` `sha256` `ran` `negative`) และทุกตัวมีค่าไม่ว่างหลัง `:` — สคริปต์ตรวจแค่นี้ (ไม่ตรวจเลข exit, ไม่ตรวจว่า `ran:` ถูกเรียกจริง); ส่วน "`negative:` เป็น exit ≠ 0 ที่คุณรันเอง" เป็นการยืนยันของคนที่ข้อ 3 ซึ่งจดโค้ดจริงต่อท้ายบรรทัด `negative:` | `check-proof.ps1` อ่านบล็อกของ tool ใน `notes\tooling-log.md` | `& "$G\scripts\check-proof.ps1" -Repo $B -Tool <name>` | `PASS check-proof tool=` |
 | fault C ถูกจับด้วยตัวจับชั้นที่ 3 และซ่อมด้วย git: `check-encoding` = 0 ตลอด (แม้ตอนพัง — นั่นคือ trap) แต่ `check-text` = 1 ตอนพัง และ = 0 หลัง `git restore` | `check-text.ps1` เทียบกับ sha ก่อน drill (ที่จดไว้ใน `notes\m7-baseline-sha.txt`) + `git restore` คืนไฟล์ | `& "$G\scripts\check-text.ps1" -Repo $B -Path business\menu.md -Against (Get-Content "$B\notes\m7-baseline-sha.txt")` | `PASS check-text` |
 | drill D1–D4 จดครบตามรูปแบบ §3.1 และมี **หลักฐานว่าตัวจับยิงใส่ `menu.md` ตัวจริง** ไม่ใช่ไฟล์ที่ไม่มีใน ref | ผู้เรียนจด + `check-notes` อ่าน section | `& "$G\scripts\check-notes.ps1" -Repo $B -File knowledge\agent-lessons.md -Need D1,D2,D3,D4` | `PASS check-notes drills=` |
 | tag ถอยได้มีจริง, D2 พิสูจน์ด้วย `git status --porcelain` ว่าง, D3 พิสูจน์ด้วย `git log --oneline -1`, secret ไม่เหลือในประวัติ และทุกอย่างขึ้น GitHub (commit บทเรียนอยู่บน `main` แล้ว) | git (tag/status/grep) + `check-remote` | `& "$G\scripts\check-remote.ps1" -Repo $B` | `PASS upstream=` |
@@ -192,8 +212,8 @@ Test-Path "$B\notes\cli-contract.md"                             # ต้อง�
   แล้วใช้ `-Against HEAD` — **exit 3 ไม่ใช่ "จับ mojibake ได้" อย่าจดเป็นหลักฐาน**
 - ขึ้น `FAIL check-encoding files=` → มี `.md` ที่มี BOM หรือ decode ไม่ได้: `Format-Hex <file> | Select-Object -First 1`
   แล้วเขียนใหม่ด้วย `[IO.File]::WriteAllText($p, $t, [Text.UTF8Encoding]::new($false))`
-- ขึ้น `FAIL check-proof tool=<name> missing negative:` → บรรทัด `negative:` ต้องมีค่าและ exit ≠ 0:
-  รันคำสั่งผิดจริง 1 ครั้ง (`& claude --definitely-not-a-flag; $LASTEXITCODE`) แล้วจดโค้ดที่ได้ลงบล็อกของ tool นั้น
+- ขึ้น `FAIL check-proof tool=<name> missing negative:` → บรรทัด `negative:` ต้องมีค่าหลัง `:` (สคริปต์ไม่ parse ตัวเลข):
+  รันคำสั่งผิดจริง 1 ครั้งของ tool นั้น (`& <tool> --definitely-not-a-flag; $LASTEXITCODE` — ตัวอย่าง `& claude --definitely-not-a-flag`) แล้วจด `-> exit <code>` ต่อท้ายบรรทัด `negative:` ในบล็อกของ tool
 - ขึ้น `FAIL drill D1 : no heading like '## drill D1 — ...'` → หัวข้อต้องมีคำว่า `drill D1` ตรงตัว (ไม่ใช่ `D1:` หรือตาราง)
 - tool ติดตั้งไม่ผ่าน 20 นาที → จด `finding:` + output ดิบ + ใช้ทางถอย (pin version) แล้วเดินต่อ — stage นี้วัดกระบวนการพิสูจน์ ไม่ได้วัดผลการติดตั้ง
 

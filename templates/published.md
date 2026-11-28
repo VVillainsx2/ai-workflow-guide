@@ -1,12 +1,11 @@
 # published
 
-<!-- 1 แถว = 1 โพสต์ที่ออกจริงแล้ว (ไม่ใช่ draft) · `post file` = ไฟล์ที่ใช้โพสต์จริง -->
-<!-- platform: ig | line | sign · url = ลิงก์โพสต์ (sign = ใส่ `-` เพราะไม่มี URL) -->
-<!-- checked-by = ชื่อคนที่อ่านก่อนโพสต์ (design §8 เรียกคอลัมน์นี้ว่า published_by — ห้ามปล่อยว่าง) -->
+<!-- 1 แถว = 1 โพสต์ที่ออกจริงแล้ว (ไม่ใช่ draft) — `file` = ไฟล์ที่ใช้เป็นต้นทางของโพสต์นั้น -->
+<!-- platform: ig | line | sign — `published_by` = ใครตรวจ/กดโพสต์ (ไม่ใช่ชื่อ agent) -->
+<!-- ทำไมต้องมีตารางนี้: M8 gate 6 นับแถวเพื่อพิสูจน์ว่า loop ออกของจริง ≥2 โพสต์/สัปดาห์ ไม่ใช่แค่มี draft -->
 
-| date | platform | post file | url | checked-by |
-| --- | --- | --- | --- | --- |
-| YYYY-MM-DD | ig | notes/copy-M5-1.md | https://... | <ชื่อเจ้าของ> |
+| date | platform | file | published_by |
+| --- | --- | --- | --- |
+| YYYY-MM-DD | ig | notes/copy-M5-1.md | <ชื่อคนที่กดโพสต์> |
 
-ใช้เมื่อ: `setup.ps1` สร้างหัวตารางใน `$B\content\published.md` · M5 ข้อ 7 เติมแถวแรก · M8 gate นับแถวต่อสัปดาห์
-(ถ้า `setup.ps1` ยังสร้างหัวตาราง 4 คอลัมน์ `date | platform | file | published_by` ให้แก้ builtin `published` ให้ตรงไฟล์นี้)
+> คอลัมน์ต้องตรงกับที่ `setup.ps1` เขียน (`date | platform | file | published_by`) — ถ้าแก้ที่นี่ต้องแก้ `scripts\setup.ps1` ด้วย ไม่งั้น `check-table -Cols 4` ใน M8 gate 6 จะตก

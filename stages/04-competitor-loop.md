@@ -26,7 +26,7 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 ```
 
-ต้องเห็นบรรทัดสุดท้าย `PASS check-machine profile=full` (ไม่ใช่แค่ exit 0 — design §2.2 ข้อ 10)
+ต้องเห็นบรรทัดสุดท้าย `PASS check-machine profile=` แล้วต่อด้วย `full` (คือ `PASS check-machine profile=full checks=<n>`) — ไม่ใช่แค่ exit 0 (design §2.2 ข้อ 10)
 
 - สภาพที่ต้องมี: M1–M3 ผ่าน — `origin/main` มี commit, `AGENTS.md` v1 มี commit convention `type(scope): summary`, `knowledge\competitors\` มีอยู่ (สร้างโดย `setup.ps1`), `business\costs.md` ≥12 แถว (ใช้เทียบ "จุดที่เราต่าง"), และ `decisions\` มี record ที่มี `review_on:` อนาคต
 - ถ้าไม่ครบ: ไม่มี `knowledge\competitors\` → M1 ข้อ 6; `AGENTS.md` ยังเป็น v0 → M2 ข้อ 1 (ถ้าไม่มี convention agent จะเขียน message มั่วและ gate ข้อ 2 ตก); ไม่มี decision record → M3 ข้อ 4
@@ -47,11 +47,11 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
    $B = 'C:\dev\cafe-brain'
    $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
    ```
-1. `(18, S1)` เลือก 2 ร้านในรัศมี 3 กม. (บอร์ดเกม/คาเฟ่) แล้ววางพรอมป์นี้ทั้งก้อนใน agent (คัดลอกจาก `$G\prompts\04-competitor-report.md`; agent เย็นอ่านได้แค่ไฟล์นี้):
+1. `(18, S1)` เลือก 2 ร้านในรัศมี 3 กม. (บอร์ดเกม/คาเฟ่) แล้ววางพรอมป์นี้ทั้งก้อนใน agent (คัดลอกจาก `$G\prompts\04-competitor-report.md`; agent เย็นอ่านได้แค่ไฟล์นี้ — **มันไม่เห็นตัวแปร `$G`/`$B` ในเชลล์ของคุณ** จึงต้องแทน placeholder 2 ตัวนี้ก่อนวาง: `{{GUIDE}}` = `C:\dev\ai-workflow-guide`, `{{REPO}}` = `C:\dev\cafe-brain`):
 
    > # 04 · competitor report — 10 field ตายตัว + ที่มา
    >
-   > ใช้ใน M4 — 1 ร้าน = 1 ไฟล์ = 1 commit · ผลลัพธ์เขียนที่ `knowledge/competitors/YYYY-MM-DD-shop-a.md` (ร้าน A) หรือ `knowledge/competitors/YYYY-MM-DD-shop-b.md` (ร้าน B) — relative จาก `$B`
+   > ใช้ใน M4 — 1 ร้าน = 1 ไฟล์ = 1 commit · ผลลัพธ์เขียนที่ `knowledge/competitors/YYYY-MM-DD-shop-a.md` (ร้าน A) หรือ `knowledge/competitors/YYYY-MM-DD-shop-b.md` (ร้าน B) — relative จากราก repo ที่ agent ทำงานอยู่ (`{{REPO}}`)
    >
    > ## กติกา
    >
@@ -62,7 +62,7 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
    > 5. ถ้าเว็บบล็อก/อ่านไม่ได้: บอกตรง ๆ แล้วใช้ path สำรอง (ผู้ใช้ copy หน้าเว็บลง `inbox/shop-a-raw.md` หรือ `inbox/shop-b-raw.md` แล้วสั่ง "สรุปจากไฟล์นี้เท่านั้น")
    > 6. เขียนเสร็จแล้ว **commit + push เอง** ด้วย subject `research(competitors): add <name> YYYY-MM-DD`
    >
-   > ## 10 field (ชื่อหัวข้อตรงกับ `$G\templates\competitor-report.md`)
+   > ## 10 field (ชื่อหัวข้อต้องมีคำว่า `name` / `address` / ... ตรงกับ `{{GUIDE}}\templates\competitor-report.md`)
    >
    > 1. `## name` — ชื่อร้านตามป้าย/แผนที่
    > 2. `## address` — ที่อยู่ + ระยะจากร้านเรา (กม.)
@@ -92,10 +92,10 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
    >
    > ## เสร็จเมื่อ
    >
-   > - ไฟล์อยู่ที่ `knowledge/competitors/YYYY-MM-DD-shop-a.md` (หรือ `-shop-b.md` สำหรับร้าน B) และมี 10 field ครบตามลำดับ
+   > - ไฟล์อยู่ที่ `knowledge/competitors/YYYY-MM-DD-shop-a.md` (หรือ `-shop-b.md` สำหรับร้าน B) และมี 10 field ครบ — ตรวจด้วย **ชื่อหัวข้อ** (ลำดับตรงตามข้อ 1 ข้างบนเป็นโบนัส ไม่ใช่เงื่อนไข)
    > - ทุก field มี `source:` + `accessed:` (วันที่จริง ไม่เป็นอนาคต) หรือ `not_found` — ไม่มี field ที่ว่างหรือใส่ `-`
    > - `## confidence` ≥3 แถว มี high/medium/low + เหตุผลทุกแถว
-   > - `& "$G\scripts\check-report.ps1" -Repo $B -File knowledge\competitors\YYYY-MM-DD-shop-a.md -Rules fields` และ `-Rules confidence` ผ่าน
+   > - `& "{{GUIDE}}\scripts\check-report.ps1" -Repo "{{REPO}}" -File knowledge\competitors\YYYY-MM-DD-shop-a.md -Rules fields` และ `-Rules confidence` พิมพ์ `PASS check-report` (สคริปต์จับ field ด้วยชื่อ ไม่ใช่ลำดับ; ถ้า agent รัน PowerShell ไม่ได้ ให้บอกผู้ใช้รันแล้ว paste ผลกลับมา)
    > - commit 1 อัน subject `research(competitors): add <name> YYYY-MM-DD` และ push แล้ว
 
 2. `(50, S1)` วิจัยร้าน A — กติกาเหล็ก: ทุก field ต้องมี `source:` (URL) + `accessed:` (วันที่) หรือ `not_found` ตรง ๆ ห้ามเดา. agent เขียน `$B\knowledge\competitors\2026-11-29-shop-a.md` **และ commit + push เอง** (ชื่อไฟล์ตายตัวเพราะ gate อ่าน; `2026-11-29` = วันที่วิจัยจริง — ถ้าคุณทำวันอื่น ให้เปลี่ยนวันที่แล้วใช้ค่าเดียวกันทุกที่ที่อ้างในไฟล์นี้):
@@ -143,12 +143,14 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 
 | เงื่อนไข | producer | คำสั่งที่ตรวจ | บรรทัดที่ต้องเห็น |
 | --- | --- | --- | --- |
-| ทั้งสองไฟล์มี 10 field ตามลำดับ ทุก field มี `source:` + `accessed:` ที่เป็นวันที่จริง หรือ `not_found` | agent เขียน (ข้อ 2, 4) | `& "$G\scripts\check-report.ps1" -Repo $B -File knowledge\competitors\2026-11-29-shop-a.md -Rules fields` แล้วรันซ้ำด้วย `-File knowledge\competitors\2026-11-29-shop-b.md` | `PASS check-report` |
+| ทั้งสองไฟล์มี 10 field ครบ **ตรวจด้วยชื่อหัวข้อ ไม่ใช่ลำดับ** ทุก field มี `source:` + `accessed:` ที่เป็นวันที่จริง (ไม่เป็นอนาคต) หรือ `not_found` | agent เขียน (ข้อ 2, 4) | `& "$G\scripts\check-report.ps1" -Repo $B -File knowledge\competitors\2026-11-29-shop-a.md -Rules fields` แล้วรันซ้ำด้วย `-File knowledge\competitors\2026-11-29-shop-b.md` | `PASS check-report` |
 | `## confidence` ≥3 แถว ทุกแถวมี high/medium/low และมีเหตุผล — ครบทั้งสองร้าน | agent เขียน (ข้อ 2, 4) | `& "$G\scripts\check-report.ps1" -Repo $B -File knowledge\competitors\2026-11-29-shop-a.md -Rules confidence` แล้วรันซ้ำด้วย `-File knowledge\competitors\2026-11-29-shop-b.md` | `PASS check-report` |
-| แต่ละรายงานมี **commit ที่เพิ่มไฟล์** ของตัวเอง (subject ขึ้นต้น `research(competitors): ` และแตะไฟล์เดียว) และทุก commit ถูก push แล้ว (ahead=0, behind=0) | agent commit (ข้อ 2, 4) + `git push` | `git -C $B log --diff-filter=A --name-only --format='%s' -- knowledge/competitors/2026-11-29-shop-a.md knowledge/competitors/2026-11-29-shop-b.md` แล้ว `& "$G\scripts\check-remote.ps1" -Repo $B` | `PASS upstream=origin/main` |
-| ไฟล์ทั้งโฟลเดอร์ `knowledge\competitors` เป็น UTF-8 ไม่มี BOM และคุณเปิด URL ของร้าน A **และร้าน B** ยืนยันเองได้ ร้านละ 1 รายการ (ถาม–ตอบ: ลาเต้ราคาเท่าไร เห็นเมื่อไร) | ข้อ 2, 4 (`accessed:`) + คุณเปิดลิงก์ | `& "$G\scripts\check-encoding.ps1" -Repo $B -Path knowledge\competitors` | `PASS check-encoding files=` |
+| แต่ละรายงานมี **commit ที่เพิ่มไฟล์** ของตัวเอง (subject ขึ้นต้น `research(competitors): ` และแตะไฟล์เดียว) และทุก commit ถูก push แล้ว (ahead=0, behind=0) | agent commit (ข้อ 2, 4) + `git push` | `git -C $B log --diff-filter=A --name-only --format='%s' -- knowledge/competitors/2026-11-29-shop-a.md knowledge/competitors/2026-11-29-shop-b.md` แล้ว `& "$G\scripts\check-remote.ps1" -Repo $B` | `PASS upstream=` (ต้องเป็น `upstream=origin/main`, `ahead=0`, `behind=0`) |
+| รายงาน 2 ไฟล์ของ agent (`2026-11-29-shop-a.md` + `2026-11-29-shop-b.md`) เป็น UTF-8 ไม่มี BOM — **ตรวจเฉพาะ 2 ไฟล์นี้ ไม่ไล่ทั้งโฟลเดอร์** เพราะ `_action-2026-11-29.md` คุณเขียนเอง (editor อาจเติม BOM) และไม่ใช่ผลงาน agent; แถมคุณเปิด URL ของร้าน A **และร้าน B** ยืนยันเองได้ ร้านละ 1 รายการ (ถาม–ตอบ: ลาเต้ราคาเท่าไร เห็นเมื่อไร) | ข้อ 2, 4 (`accessed:`) + คุณเปิดลิงก์ | `foreach ($f in 'knowledge\competitors\2026-11-29-shop-a.md','knowledge\competitors\2026-11-29-shop-b.md') { & "$G\scripts\check-encoding.ps1" -Repo $B -Path $f }` (ต้องเห็น `PASS check-encoding files=1` สองครั้ง) | `PASS check-encoding files=` |
 
 เหตุผลของ gate 3 (เขียนไว้เพราะเป็นข้อที่เปลี่ยนจากการนับ commit ล่าสุด): ข้อ 6 และ 9 commit `docs(...)` ทับไฟล์เดียวกันอีกครั้ง ถ้า gate ดู "2 commit ล่าสุด" มันจะเห็นแต่ `docs(...)` แล้วตกทั้งที่งานถูก — gate จึงดู **commit ที่ "เพิ่ม" ไฟล์** (`--diff-filter=A`) ซึ่งมีได้ครั้งเดียวต่อไฟล์ และไม่ถูกกวนด้วย commit แก้ไขทีหลัง. ถ้าไม่เห็น 2 subject ขึ้นต้น `research(competitors): ` = agent ยังไม่ได้ commit เอง (ข้อ 2, 4) หรือคุณ commit แทนมัน
+
+**โบนัส (ไม่นับ):** ลำดับหัวข้อในไฟล์ตรงกับลำดับ 1–10 ใน §2 ข้อ 1 — `check-report.ps1` หา section ด้วยชื่อ (`Find-Section`) จึงไม่ตรวจลำดับ; เรียงให้ตรงไว้เพื่อให้อ่านและ diff ง่าย
 
 ## 5. ติดตรงไหน → คำสั่งปลด (3 ข้อ เขียนจากอาการ ไม่ใช่จากสาเหตุ)
 
