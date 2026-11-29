@@ -19,7 +19,7 @@ $testsRoot = $PSScriptRoot
 $guideRoot = Split-Path -Parent $testsRoot
 $scriptsDir = Join-Path $guideRoot 'scripts'
 $variantsDir = Join-Path $testsRoot 'variants'
-$fixtures = @('fixture-brain', 'fixture-broken', 'fixture-guide')
+$fixtures = @('fixture-brain', 'fixture-broken', 'fixture-guide', 'fixture-venture')
 
 foreach ($f in $fixtures) {
     if (-not (Test-Path -LiteralPath (Join-Path $testsRoot $f))) { throw "missing fixture: $f" }
@@ -201,6 +201,18 @@ Add-Case 'table-wrong-cols' 'check-table.ps1' 1 'FAIL' 'brain' { param($r) @('-F
 # ---------------------------------------------------------------- check-decisions
 Add-Case 'decisions-pass' 'check-decisions.ps1' 0 'PASS' 'brain' { param($r) @('-Repo', $r) }
 Add-Case 'decisions-past-review' 'check-decisions.ps1' 1 'FAIL' 'broken' { param($r) @('-Repo', $r) }
+
+# ---------------------------------------------------------------- check-venture
+Add-Case 'venture-pass' 'check-venture.ps1' 0 'PASS' 'venture' { param($r) @('-Repo', $r) }
+Add-Case 'venture-missing-stop-by' 'check-venture.ps1' 1 'FAIL' 'venture' `
+{ param($r) @('-Repo', $r) } `
+{
+    param($r)
+    $p = Join-Path $r 'ventures\oat-cookies\brief.md'
+    $text = [IO.File]::ReadAllText($p)
+    $text = $text -replace '(?m)^stop_by:.*$', ''
+    [IO.File]::WriteAllText($p, $text, [Text.UTF8Encoding]::new($false))
+}
 
 # ---------------------------------------------------------------- check-inbox
 Add-Case 'inbox-pass' 'check-inbox.ps1' 0 'PASS' 'brain' `
