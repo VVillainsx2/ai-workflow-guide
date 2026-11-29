@@ -110,7 +110,12 @@ catch {
 $guide = Split-Path -Parent $PSScriptRoot
 Write-Host ''
 Write-Host 'Next steps:'
-Write-Host '  1. Close this terminal and open a new one (so pwsh 7 is on PATH).'
+if (Get-Command pwsh -ErrorAction SilentlyContinue) {
+    Write-Host '  1. Close this terminal and open a new one (so pwsh 7 is on PATH).'
+}
+else {
+    Write-Host '  1. Install PowerShell 7 (winget install --id Microsoft.PowerShell -e, or the URL above), then close this terminal and open a new one.'
+}
 Write-Host ('  2. Run: pwsh -NoProfile -File "' + (Join-Path $guide 'scripts\check-machine.ps1') + '" -Profile minimal')
 
 if ($script:problems.Count -gt 0) {
