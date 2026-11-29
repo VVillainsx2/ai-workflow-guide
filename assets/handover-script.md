@@ -15,7 +15,7 @@
 gh api -X PUT repos/VVillainsx2/ai-workflow-guide/collaborators/<HIS_GITHUB_USER> -f permission=push
 
 # 2) ตรวจว่า repo ตัวเองสะอาดก่อนส่ง
-cd C:\Users\VV\Documents\ai-workflow-guide
+cd C:\dev\ai-workflow-guide
 pwsh -NoProfile -File scripts\verify-guide.ps1 -Guide $PWD
 pwsh -NoProfile -File tests\run-all.ps1
 ```
