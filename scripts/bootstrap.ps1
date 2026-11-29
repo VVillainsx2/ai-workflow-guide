@@ -7,6 +7,18 @@
 param()
 
 $ErrorActionPreference = 'Stop'
+
+# A pwsh 7 parent exports its own module dirs first, so 5.1 resolves incompatible modules
+# (Microsoft.PowerShell.Security) and Get-ExecutionPolicy fails. Put the 5.1 modules first.
+$v1Modules = Join-Path $env:SystemRoot 'system32\WindowsPowerShell\v1.0\Modules'
+if (Test-Path -LiteralPath $v1Modules) {
+    $otherModules = @()
+    if ($env:PSModulePath) {
+        $otherModules = @($env:PSModulePath -split ';' | Where-Object { $_ -and ($_.TrimEnd('\') -ne $v1Modules.TrimEnd('\')) })
+    }
+    $env:PSModulePath = (@($v1Modules) + $otherModules) -join ';'
+}
+
 $script:problems = New-Object System.Collections.Generic.List[string]
 
 function Write-Step {
@@ -43,12 +55,12 @@ try {
             Write-Step ('ExecutionPolicy CurrentUser set to ' + $after)
         }
         else {
-            Add-Problem ('could not set ExecutionPolicy (CurrentUser = ' + $after + '); a Group Policy may lock it - run scripts with: pwsh -NoProfile -File <script>')
+            Add-Problem ('could not set ExecutionPolicy (CurrentUser = ' + $after + '); either a Group Policy locks it, or PSModulePath is broken (5.1 modules: ' + $v1Modules + ') - run scripts with: pwsh -NoProfile -File <script>')
         }
     }
 }
 catch {
-    Add-Problem ('could not set ExecutionPolicy: ' + $_.Exception.Message + ' - if a Group Policy locks it, run scripts with: pwsh -NoProfile -File <script>')
+    Add-Problem ('could not set ExecutionPolicy: ' + $_.Exception.Message + ' - either a Group Policy locks it, or PSModulePath is broken (5.1 modules: ' + $v1Modules + '); open a new terminal, or run scripts with: pwsh -NoProfile -File <script>')
 }
 
 # Every other script declares #Requires 7.0, so pwsh 7 must exist before M1 step 3.

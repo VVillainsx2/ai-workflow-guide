@@ -262,6 +262,9 @@ Add-Case 'paths-missing-vars' 'check-paths.ps1' 1 'FAIL' $null { param($r) @('-G
 Add-Case 'times-pass' 'check-times.ps1' 0 'PASS' $null { param($r) @('-Guide', (Join-Path $testsRoot 'fixture-guide\good')) }
 Add-Case 'times-short-session' 'check-times.ps1' 1 'FAIL' $null { param($r) @('-Guide', (Join-Path $testsRoot 'fixture-guide\bad-times')) }
 
+# ---------------------------------------------------------------- bootstrap (Windows PowerShell 5.1 clean room)
+Add-Case 'bootstrap-cleanroom' '..\tests\bootstrap-cleanroom.ps1' 0 'PASS' $null { param($r) @() }
+
 # ---------------------------------------------------------------- run
 
 $results = [System.Collections.Generic.List[object]]::new()
