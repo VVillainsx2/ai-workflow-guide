@@ -12,6 +12,8 @@ $PSDefaultParameterValues['*:Encoding'] = 'utf8NoBOM'
 
 try {
   $root = if ([IO.Path]::IsPathRooted($Path)) { $Path } else { Join-Path $Repo $Path }
+  # Resolve once so -Guide . still gives an absolute root the tests exclusion can match.
+  if (Test-Path -LiteralPath $root) { $root = (Resolve-Path -LiteralPath $root).Path }
   if (-not (Test-Path -LiteralPath $root)) {
     'PRECONDITION path not found: ' + $root
     'FAIL PRECONDITION path=' + $Path

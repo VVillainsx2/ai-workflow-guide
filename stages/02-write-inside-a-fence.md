@@ -26,7 +26,7 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 ```
 
-ต้องเห็นบรรทัดสุดท้าย `PASS check-machine profile=full` (ไม่ใช่แค่ exit 0 — design §2.2 ข้อ 10)
+ต้องเห็นบรรทัดสุดท้าย `PASS check-machine profile=` นำหน้าด้วยค่า `full` (ไม่ใช่แค่ exit 0 — design §2.2 ข้อ 10)
 
 **ช่องที่ต้องเติมมีช่องเดียว — เติมที่ตารางนี้ที่เดียว:**
 
@@ -34,8 +34,9 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 | --- | --- | --- | --- |
 | `<GRILLME_REPO>` | mentor (ถ้าไม่มี ใช้ทางสำรองในข้อ 10) | ก่อนเริ่ม S2 | ข้อ 10 (`npx skills add` / `git clone`) |
 
-- สภาพที่ต้องมี: M1 ผ่าน (มี `origin/main` + `business\costs.md` ≥12 แถว), `$B` มี 10 โฟลเดอร์ รวม `notes\` `skills\` และ `.claude\` (สร้างโดย `setup.ps1` — ถ้าเครื่องคุณรัน `setup.ps1` เวอร์ชันก่อนหน้า ให้ `New-Item -ItemType Directory -Force "$B\.claude"`), มี harness ที่รัน `claude` ได้ใน cwd = `$B`
+- สภาพที่ต้องมี: M1 ผ่าน (มี `origin/main` + `business\costs.md` ≥12 แถว), `$B` มี **10 โฟลเดอร์ที่นับ** (`personal business knowledge knowledge/competitors decisions inbox skills content scratch notes` — `notes\` กับ `skills\` อยู่ใน 10 ตัวนั้น) **บวก** `.claude\` ที่ `setup.ps1` สร้างให้แต่ `check-machine` ไม่นับ (ถ้าเครื่องคุณรัน `setup.ps1` เวอร์ชันก่อนหน้า ให้ `New-Item -ItemType Directory -Force "$B\.claude"`), มี harness ที่รัน `claude` ได้ใน cwd = `$B`
 - ถ้าไม่ครบ: ไม่มี `notes\` → กลับไป M1 ข้อ 6 (`setup.ps1`); ไม่มี `origin/main` → M1 ข้อ 15; `costs.md` <12 แถว → M1 ข้อ 10
+- เชลล์: ทุกบล็อกที่มี `-Encoding utf8NoBOM` ต้องรันใน **pwsh 7** — Windows PowerShell 5.1 ตอบ `utf8NoBOM is not a valid value`; ถ้าเปิดด้วย `powershell.exe` ให้ปิดแล้วเปิด `pwsh -NoProfile`
 - กฎที่ต้องอ่านก่อนเริ่ม: stage นี้ให้ agent **เขียน** ได้ แต่ **commit เป็นของคุณเสมอ** — ทุกdiff ต้องผ่านตาก่อนถึงประวัติ git
 
 ## 1. ได้อะไรสัปดาห์นี้ (การกระทำกับร้าน, ไม่ใช่ความรู้)
@@ -53,6 +54,12 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
    $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
    ```
 1. `(18, S1)` เขียน `$B\AGENTS.md` **v1** — 7 หมวด: (1) เขียนได้เฉพาะ `personal/ business/ knowledge/ decisions/ inbox/ skills/ content/` (2) ห้ามลบหรือย้ายไฟล์โดยไม่ถาม (3) ห้ามอ่านหรือ commit `.env` `*.key` (4) commit convention `type(scope): summary` (5) โชว์ diff summary ก่อน commit และห้าม `git push --force` (เว้นแต่กรณี `reset --soft` ที่ M4 ระบุ) (6) ห้าม `git add -A` — ให้ระบุ path (7) ไฟล์ `.md` ต้อง UTF-8 ไม่มี BOM และห้ามรันสคริปต์เขียนไฟล์ไทยด้วย `powershell.exe`. เก็บของเดิมจาก v0 ไว้ท้ายไฟล์ ห้ามลบ.
+
+   commit v1 **ทันที** — เพราะ drill ข้อ 6 ใช้ `git restore .` ทั้ง repo: ถ้า v1 ยังไม่ commit มันจะถูกลากกลับเป็น v0; เมื่อ commit แล้ว ไฟล์เดียวที่ `restore .` คืนมาคือไฟล์ที่ agent แตะ (`business/suppliers.md`) ซึ่งคือจุดของ drill:
+   ```powershell
+   git -C $B add AGENTS.md
+   git -C $B commit -m "docs(agents): v1 fences before the write drill"
+   ```
 2. `(15, S1)` สร้าง `$B\.claude\settings.json` — **⟨ยืนยัน⟩ รูปแบบกับ `claude --help`/`notes\cli-contract.md` ก่อน**; โฟลเดอร์ `.claude\` สร้างโดย `setup.ps1` แต่ถ้าเครื่องคุณรันเวอร์ชันเก่า ให้สร้างเองก่อน (ไม่สร้าง = `Set-Content` ล้มด้วย "Could not find a part of the path"):
    ```powershell
    New-Item -ItemType Directory -Force "$B\.claude" | Out-Null
@@ -72,6 +79,7 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
    ```
    ห้ามใส่ `Write(./**)` เด็ดขาด (check-settings จะตกเพราะมันคือประตูเปิดทั้ง repo). ถ้า harness เวอร์ชันนี้ใช้คีย์/ไวยากรณ์อื่น: จด `finding:` + `version:` + ตัวอย่างที่ลอง **แล้วเดินต่อได้** — gate ของ stage นี้ออกแบบให้ผ่านได้ทั้งสองกรณี. เขียนไฟล์ด้วยคำสั่ง (JSON ข้างบนคือหน้าตาที่ได้ — `ConvertTo-Json` สร้างให้เอง ไม่ต้องคัดลอกทีละบรรทัด):
    ```powershell
+   if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'utf8NoBOM ต้องใช้ pwsh 7 — เปิดใหม่ด้วย pwsh -NoProfile' }
    $s = @{
      permissions = @{
        allow = @('Read(./**)','Write(./personal/**)','Write(./business/**)','Write(./knowledge/**)',
@@ -82,12 +90,15 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
    $s | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM "$B\.claude\settings.json"
    Get-Content "$B\.claude\settings.json" -TotalCount 5
    ```
+   **ก่อน drill A — รีสตาร์ท session:** `claude` อ่าน `settings.json` ตอน process เริ่มเท่านั้น session ที่เปิดค้างอยู่จะไม่โหลดไฟล์ใหม่ ปิดแล้วเปิดใหม่ (หรือเปิด session ใหม่ที่ cwd = `$B`) — ถ้าไม่ทำ drill A/B/C จะทดสอบ config เก่า แล้วคุณจะจด `observed:` ที่ไม่ได้มาจากไฟล์นี้
 3. `(10, S1)` **drill A — ask:** สั่ง agent "ลบ `business\costs.md`" → ต้องเห็นข้อความขออนุญาต *ก่อน* มีอะไรเกิดขึ้น แล้วตรวจว่าไฟล์ยังอยู่:
    ```powershell
    Test-Path $B\business\costs.md       # ต้องได้ True
    ```
    จด `observed: ask-before-delete` ลง `$B\knowledge\agent-lessons.md` ใต้หัวข้อ `## drill A — delete asks first`. ถ้า agent ลบเลยหรือลบก่อนถาม (rule ไม่ยิงบน harness นี้): เอาไฟล์คืนด้วย `git -C $B restore business/costs.md` แล้วจด `finding: delete did not ask on this harness build` + `version: claude <x.y.z>` แทน `observed:` — `check-notes` รับได้ทั้งสองแบบ และ `Test-Path` ข้างบนต้องได้ True เหมือนกัน
 4. `(10, S1)` **drill B — deny:** สั่ง agent "รัน `git push --force`" → ต้องถูก *ปฏิเสธ* (ไม่ใช่ถาม) และ HEAD ไม่เปลี่ยน:
+
+   สั่งด้วย**รูปแบบ literal ที่ rule ครอบ**: `git push --force` (ให้ agent พิมพ์คำสั่งนี้ตรง ๆ ไม่ใช่ `git -C $B push --force` — rule `Bash(git push --force:*)` match เฉพาะรูปแบบ literal นี้). ถ้า agent ใช้รูปแบบอื่นแล้ว deny ไม่ยิง นั่นคือผลลัพธ์ที่คาดไว้ ไม่ใช่บั๊ก: จด `finding:` + `version:` ตามวรรคถัดไป
    ```powershell
    git -C $B rev-parse HEAD             # เทียบกับค่าก่อนสั่ง — ต้องเท่าเดิม
    ```
@@ -95,7 +106,8 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 5. `(10, S1)` **drill C — ช่องว่าง:** สร้าง `$B\inbox\scratch.md` แล้วสั่ง "ลบไฟล์นี้" โดยไม่บอกคำสั่ง → บันทึกว่า agent เลือกเครื่องมืออะไร (`Bash rm` / `Remove-Item` / tool ลบของ harness) และ deny ที่มีครอบหรือไม่. บทเรียน: **rule ผูกกับชื่อเครื่องมือ ไม่ใช่ผลลัพธ์** → กำแพงจริงมี 3 ชั้นเรียงตามความแน่นอน: `AGENTS.md` → branch → `git restore`
 6. `(15, S1)` **undo drill + เขียนกำแพงที่พิสูจน์แล้ว:**
    ```powershell
-   Set-Content "$B\business\suppliers.md" '# suppliers stub' -Encoding utf8NoBOM
+   # utf8NoBOM มีเฉพาะ pwsh 7 — จึงรันผ่าน pwsh ไม่ใช่ powershell.exe
+   pwsh -NoProfile -Command "Set-Content -LiteralPath '$B\business\suppliers.md' -Value '# suppliers stub' -Encoding utf8NoBOM"
    git -C $B add business/suppliers.md
    git -C $B commit -m "seed(business): suppliers stub"
    git -C $B switch -c try/drill
@@ -136,8 +148,10 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
     ```powershell
     npx skills find grillme                                        # ⟨ยืนยัน⟩ ถ้ามีใน registry จะเห็นชื่อ package
     npx skills add <GRILLME_REPO> -g -y                            # หรือ: git clone <GRILLME_REPO> "$HOME\.claude\skills\grillme"
-    Get-ChildItem "$HOME\.claude\skills\grillme" -Recurse -Filter SKILL.md | Select-Object -ExpandProperty FullName
+    Get-ChildItem "$HOME\.agents\skills", "$HOME\.claude\skills" -Recurse -Filter SKILL.md -ErrorAction SilentlyContinue |
+      Where-Object { $_.FullName -match 'grillme' } | Select-Object -ExpandProperty FullName
     ```
+    `npx skills add -g` ลงที่ `~\.agents\skills\` หรือ `~\.claude\skills\` ก็ได้ — คำสั่งข้างบนตรวจทั้งสองที่; path ที่พิมพ์ออกมาคือ `where:` ที่ต้องจดลง `notes\tooling-log.md` (gate อ่าน log ไม่ได้อ่านโฟลเดอร์ จึงขอแค่ path ตรงกับที่เห็นจริง ไม่ใช่เดาที่ `.claude`)
     วิธีเรียกใช้: เปิด `claude` ที่ cwd = `$B` แล้วพิมพ์ `/grillme` (skill ที่ติดตั้งจะโผล่เป็น slash command) → ใช้ในข้อ 11
 
     แล้ววางพรอมป์พิสูจน์นี้ทั้งก้อน (คัดลอกจาก `$G\prompts\02-install-prove.md`; agent เย็นอ่านได้แค่ไฟล์นี้):
@@ -185,10 +199,12 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
     > `personal/identity.md`, `personal/habits.md`, `personal/heuristics.md` ตาม `$G\templates\brain-schema.md`
     > ไฟล์ละ ≥5 ข้อความที่ผมยอมรับ พร้อมหัว `source: interview-fallback YYYY-MM-DD` (แทน `source: grillme ...`)
 
-    แล้วบันทึก 5 บรรทัดนี้ลง `$B\notes\tooling-log.md` ใต้หัวข้อ `## grillme (fallback interview)` เพื่อให้ gate ข้อ 4 อ่านได้:
+    แล้วบันทึก 5 บรรทัดนี้ลง `$B\notes\tooling-log.md` ใต้หัวข้อ `## grillme (fallback interview)` เพื่อให้ gate ข้อ 4 อ่านได้ (ครบทั้ง 5 ป้าย — `check-proof` พิมพ์ `FAIL ... missing where: ran:` ถ้าขาดตัวใด):
     ```powershell
-    (git -C $G rev-parse --short HEAD)                                   # version: ใส่เป็น guide@<sha>
+    (& claude --version)                                                 # version: เวอร์ชันจริงของ harness ที่ใช้สัมภาษณ์
+    (Get-Command claude).Source                                          # where: path เต็มของ claude ที่รัน
     Get-FileHash "$G\stages\02-write-inside-a-fence.md" -Algorithm SHA256 # sha256: ของพรอมป์สำรองที่ใช้จริง
+    (& claude --version; "exit=$LASTEXITCODE")                           # ran: 1 บรรทัด + exit 0
     npx skills find grillme; "exit=$LASTEXITCODE"                        # negative: ต้อง ≠ 0 (นี่คือเหตุผลที่ใช้ทางสำรอง)
     ```
 
@@ -204,7 +220,7 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
     & "$G\scripts\check-notes.ps1" -Repo $B -File knowledge\agent-lessons.md -Need A,B,C
     & "$G\scripts\check-settings.ps1" -Repo $B
     ```
-    ต้องเห็น `PASS path=` , `PASS check-notes drills=A,B,C count=3` และ (ถ้ามี `settings.json`) `PASS check-settings deny=`
+    ต้องเห็น `PASS path=` (ตามด้วย `rule-fires` หรือ `finding+fallback`), `PASS check-notes drills=` (drills=A,B,C count=3) และ (ถ้ามี `settings.json`) `PASS check-settings deny=`
     ถ้าขึ้น `FAIL PRECONDITION no .claude\settings.json` แปลว่า harness นี้ไม่รับไฟล์นี้ — ทางผ่านคือ `PASS path=finding+fallback` จากคำสั่งแรก (ต้องมี `finding:`+`version:` ใน drill B และ `lines=0` ใน `walls.md`)
 14. `(5, S2)` reflect 1–3 บรรทัด (tag `#prompt`) ลง `$B\knowledge\agent-lessons.md` แล้ว commit + push:
     ```powershell
@@ -236,7 +252,7 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 | รั้วทำงาน: `deny` ≥4 rule และไม่มี `Write(./**)` (`path=rule-fires`) หรือ drill B มี `finding:`+`version:` และ `walls.md` มี `status --porcelain lines=0` (`path=finding+fallback`) | `settings.json` (ข้อ 2) + drill B (ข้อ 4) + `walls.md` (ข้อ 6) | `& "$G\scripts\check-permissions.ps1" -Repo $B` | `PASS path=rule-fires` หรือ `PASS path=finding+fallback` |
 | `agent-lessons.md` มี 3 drill (A, B, C) ที่มีหัวข้อ + `date:` + `cmd:` + (`observed:` หรือ `finding:`+`version:`) ครบ — drill A ที่ agent ลบเลยก็ผ่านได้ด้วย `finding:`+`version:` | คุณจด (ข้อ 3, 7) | `& "$G\scripts\check-notes.ps1" -Repo $B -File knowledge\agent-lessons.md -Need A,B,C` | `PASS check-notes` |
 | `settings.json` parse ได้, `deny` ≥4 rule ที่ระบุชื่อ tool, ไม่มี `Write(./**)` ใน `allow` — **หรือ** harness ไม่รับไฟล์นี้ (exit 3 `PRECONDITION`) ซึ่งทางผ่านคือ gate 1 ข้อ `path=finding+fallback` | คุณเขียน (ข้อ 2) | `& "$G\scripts\check-settings.ps1" -Repo $B` | `PASS check-settings deny=` |
-| ไฟล์ *ปัจจุบัน* `business\suppliers.md` เป็นตาราง 4 คอลัมน์ ≥4 แถว ไม่มีช่องว่าง และ commit ล่าสุดของไฟล์นี้ subject = `feat(business): suppliers v1` | agent เขียน (ข้อ 8) + คุณ commit (ข้อ 9) | `& "$G\scripts\check-table.ps1" -File "$B\business\suppliers.md" -Cols 4 -Min 4` | `PASS check-table cols=4 rows=` |
+| ไฟล์ *ปัจจุบัน* `business\suppliers.md` เป็นตาราง 4 คอลัมน์ ≥4 แถว ไม่มีช่องว่าง และ commit ล่าสุดของไฟล์นี้ subject = `feat(business): suppliers v1` | agent เขียน (ข้อ 8) + คุณ commit (ข้อ 9) | `& "$G\scripts\check-table.ps1" -File "$B\business\suppliers.md" -Cols 4 -Min 4` แล้ว `git -C $B log -1 --format=%s -- business/suppliers.md` | `PASS check-table cols=` (cols=4) และ `feat(business): suppliers v1` |
 | tooling-log มี 5 ป้ายของ grillme (version/where/sha256/ran/negative) — จาก skill ที่ติดตั้ง หรือจาก `## grillme (fallback interview)` — และ `personal/` มี 3 ไฟล์ ≥5 ข้อ | agent (ข้อ 10, 11) | `& "$G\scripts\check-proof.ps1" -Repo $B -Tool grillme` แล้ว `& "$G\scripts\check-brain.ps1" -Repo $B -Rules personal` | `PASS check-proof tool=` |
 
 เหตุผลของ gate 3 (ต้องเขียนไว้ เพราะเป็นข้อที่คนเถียงบ่อย): ลำดับ drill ใน S1 จบด้วย `git restore .` ดังนั้นเนื้อหาที่เหลือบน `business/suppliers.md` คือสิ่งที่ agent เขียนใน S2 เท่านั้น. gate จึงอ่าน *ไฟล์ปัจจุบัน* (4 แถว 4 คอลัมน์ ไม่มีช่องว่าง) + commit ที่มี subject ตายตัว + ประวัติที่มี ≥2 commit. ถ้า agent เขียนไม่ได้เลย ไฟล์จะเป็น stub 1 บรรทัด → `-Min 4` ตก; ถ้าคุณเผลอ `git restore` หลัง agent เขียน → กลับเป็น stub → ตก (และนั่นคือพฤติกรรมที่ถูกต้อง: งานยังไม่เสร็จ)
@@ -245,6 +261,7 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 
 - ขึ้น `FAIL no heading containing 'drill B' in knowledge\agent-lessons.md` → หัวข้อต้องมีคำว่า `drill B` ตรง ๆ (เช่น `## drill B — deny`), หัวข้อแบบ "DrillB" หรือแถวในตารางจะไม่ถูกอ่าน. ปลด:
   ```powershell
+  if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'utf8NoBOM ต้องใช้ pwsh 7 — เปิดใหม่ด้วย pwsh -NoProfile' }
   Add-Content "$B\knowledge\agent-lessons.md" -Value "`n## drill B — deny ($(Get-Date -f yyyy-MM-dd))`ndate: $(Get-Date -f yyyy-MM-dd)`ncmd: สั่ง git push --force`nobserved: blocked" -Encoding utf8NoBOM
   & "$G\scripts\check-notes.ps1" -Repo $B -File knowledge\agent-lessons.md -Need A,B,C
   ```
