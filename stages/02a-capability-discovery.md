@@ -28,8 +28,8 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
 
 ต้องเห็นบรรทัดสุดท้าย `PASS check-machine profile=` นำหน้าด้วยค่า `full` (ไม่ใช่แค่ exit 0 — design §2.2 ข้อ 10)
 
-- สภาพที่ต้องมี: M1 + M2 ผ่าน — `personal/` มี 6 ไฟล์ (`identity-seed` / `how-i-decide-seed` / `week-shape` + `identity` / `habits` / `heuristics`), `$B\AGENTS.md` เป็น v1, `personal\private\` กัน git ได้ (`PASS check-brain private tracked=0`), และ `$B\notes\tooling-log.md` มีอยู่
-- ถ้าไม่ครบ: ไม่มี 3 ไฟล์จาก grillme → M2 ข้อ 11; ไม่มี `tooling-log.md` → `New-Item -ItemType File -Force "$B\notes\tooling-log.md"`; `personal\private\` ถูก track → M2 ข้อ 12 (`check-brain -Rules private`)
+- สภาพที่ต้องมี: M1 + M2 ผ่าน — `personal/` มี 6 ไฟล์ (`identity-seed` / `how-i-decide-seed` / `week-shape` + `identity` / `habits` / `heuristics`), `$B\AGENTS.md` เป็น v1, `personal\private\` กัน git ได้ (`PASS check-brain private tracked=0`), และ `$B\notes\tooling-log.md` มีอยู่ (ข้อ 0 สร้างให้)
+- ถ้าไม่ครบ: ไม่มี 3 ไฟล์จาก grillme → M2 ข้อ 11; ไม่มี `tooling-log.md` → ข้อ 0 ข้างล่าง (`New-Item -ItemType File -Force`); `personal\private\` ถูก track → M2 ข้อ 12 (`check-brain -Rules private`)
 - **ไม่มี `ventures\` ในหลักสูตรนี้** — ถ้าเครื่องคุณมี `$B\ventures\` (จากงานอื่น) ให้ agent อ่านเพิ่มได้ แต่ห้ามสร้างโฟลเดอร์นั้นใน stage นี้
 - กฎที่ต้องอ่านก่อนเริ่ม: **ทุกแถวใน `capabilities.md` ต้องอ้าง `personal/<file>.md:<line>` ที่เปิดตามแล้วเจอข้อความนั้นจริง** — ความสามารถที่มาจาก "ฉันคิดว่าเขาน่าจะอยากได้" คือความสามารถปลอม และ stage นี้มีไว้จับสิ่งนั้น
 
@@ -42,11 +42,13 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
 
 ## 2. ทำอะไร (ขั้นตอนมีเลข + ป้าย (นาที, S#) ทุกข้อ + คำสั่ง/พรอมป์เต็ม + path เต็ม)
 
-0. `(2, S1)` ประกาศ 3 ตัวแปรซ้ำในเชลล์นี้ก่อนทำข้อถัดไป:
+0. `(2, S1)` ประกาศ 3 ตัวแปรซ้ำในเชลล์นี้ + สร้าง `tooling-log.md` ถ้ายังไม่มี (ข้อ 6 จะ append ลงไฟล์นี้):
    ```powershell
    $G = 'C:\dev\ai-workflow-guide'
    $B = 'C:\dev\second-brain'
    $S = Join-Path $env:LOCALAPPDATA 'second-brain'
+   New-Item -ItemType File -Force "$B\notes\tooling-log.md" | Out-Null
+   Test-Path "$B\notes\tooling-log.md"    # ต้องได้ True
    ```
 1. `(13, S1)` **ให้ agent อ่าน `personal/` (และ `ventures/` ถ้ามี) แล้วสรุปว่าคุณต้องการความสามารถอะไร** — วางพรอมป์นี้ทั้งก้อนใน agent ที่ cwd = `$B` (ห้ามให้ agent เขียนไฟล์ในขั้นนี้):
    > อ่านทุกไฟล์ใน `personal/` (ถ้ามี `ventures/` ให้อ่านด้วย) และ **ห้ามอ่าน `personal/private/`** — จากนั้นตอบเป็นตาราง 5 คอลัมน์ 5–8 แถว:
@@ -56,7 +58,7 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
    > - `search phrase` = วลีอังกฤษ 2–4 คำที่ใช้ค้น registry (เช่น "meeting notes", "invoice extract")
    > - อีก 2 คอลัมน์เว้นว่างไว้ก่อน (ขั้นถัดไปจะเติม)
    > ห้ามเดาความสามารถที่ไม่มีหลักฐานในไฟล์: ถ้าไม่พอ ให้เขียน `ไม่มีข้อมูลใน brain: <ต้องมีอะไร>` แล้วหยุด
-2. `(14, S1)` **agent เขียน `$B\personal\capabilities.md`** เป็นตารางเดียว 5 คอลัมน์ ≥5 แถว (คอลัมน์ 4–5 เติม `pending` ไว้ก่อน) — เขียนด้วยคำสั่ง ไม่ใช่ด้วยมือ:
+2. `(14, S1)` **agent เขียน `$B\personal\capabilities.md`** เป็นตารางเดียว 5 คอลัมน์ ≥5 แถว (คอลัมน์ 4–5 เติม `pending` ไว้ก่อน) — เริ่มจากหัวตารางด้วยคำสั่ง ไม่ใช่ด้วยมือ:
    ```powershell
    if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'utf8NoBOM ต้องใช้ pwsh 7 — เปิดใหม่ด้วย pwsh -NoProfile' }
    @(
@@ -64,12 +66,14 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
      'source: agent อ่าน personal/ YYYY-MM-DD',
      '',
      '| capability | evidence | search phrase | kept (top 3 + installs) | rejected because |',
-     '| --- | --- | --- | --- | --- |',
-     '| <กริยาของงานที่ทำซ้ำ> | personal/identity.md:3 | <อังกฤษ 2–4 คำ> | pending | pending |'
+     '| --- | --- | --- | --- | --- |'
    ) | Set-Content -Encoding utf8NoBOM "$B\personal\capabilities.md"
+   ```
+   แล้วให้ agent เติม ≥5 แถวจากตารางของข้อ 1 (แถวละ `| capability | personal/<file>.md:<line> | phrase | pending | pending |`) ตรวจด้วย:
+   ```powershell
    & "$G\scripts\check-table.ps1" -File "$B\personal\capabilities.md" -Cols 5 -Min 5
    ```
-   ต้องเห็น `PASS check-table cols=5` เมื่อ agent เติมครบ ≥5 แถว — ถ้า agent เขียนแถวไม่ครบ ให้สั่งใหม่ (ห้ามเติมแถวเองด้วยมือ เพราะแถวนั้นต้องมี citation)
+   **คำสั่งนี้จะ `FAIL check-table 0 data rows < -Min 5` จนกว่า agent จะเติมครบ ≥5 แถว — นั่นคือพฤติกรรมที่ถูก ไม่ใช่ข้อผิดพลาด.** บรรทัดที่ต้องเห็นหลังเติมครบคือ `PASS check-table cols=5` — ถ้า agent เขียนแถวไม่ครบ ให้สั่งใหม่ (ห้ามเติมแถวเองด้วยมือ เพราะแถวนั้นต้องมี citation)
 3. `(15, S1)` **ทุกความสามารถกลายเป็นวลีค้น** — เติมคอลัมน์ 3 ให้ครบและให้ agent ยืนยันว่าวลีนั้นสั้นพอที่ registry จะมีของ (2–4 คำ, อังกฤษ, เป็นชื่อความสามารถไม่ใช่ประโยค):
    > เติมคอลัมน์ `search phrase` ของทุกแถวใน `personal/capabilities.md` ให้เป็นวลีอังกฤษ 2–4 คำที่คนอื่นใช้เรียกความสามารถนี้ แล้วแสดงตารางเฉพาะคอลัมน์ 1 กับ 3 ให้ผมดูก่อน — ห้ามแก้คอลัมน์อื่น
 4. `(25, S1)` **ค้นจริงทีละวลี** — รันด้วยมือคุณ (คำสั่งเดียวต่อ 1 แถว) แล้วจดผลลงคอลัมน์ 4:
@@ -79,6 +83,17 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
    npx skills find "<phrase ของแถวสุดท้าย>"
    ```
    เก็บ **top 3** ต่อวลี โดยเขียน `<name> (<installs>) — <1 บรรทัดว่ามันทำอะไร>` คั่นด้วย `;` ในคอลัมน์เดียว (ห้ามใส่ `|` ในช่อง). ถ้าวลีไหนไม่คืนอะไร ให้เขียน `not_found` ตรง ๆ ไม่ใช่เดา
+   `find` พิมพ์มาเป็น `owner/repo` แต่ `add` ต้องการ `owner/repo@skill` — เติม `@<ชื่อ skill>` จากชื่อที่ `find` แสดงในบรรทัดของตัวนั้น:
+   ```powershell
+   # find พิมพ์:  vercel-labs/agent-skills  (meeting-notes)  4312 installs
+   #             └ owner/repo ────────────┘ └ ชื่อ skill ──┘
+   npx skills add vercel-labs/agent-skills@meeting-notes -g -y
+   ```
+   ถ้า `add` ใช้ไม่ได้ (registry ล่ม / เน็ตปิด / ไม่มีชื่อ skill ในผลค้น) ใช้ทางสำรอง — โคลน repo ตรงเข้าโฟลเดอร์ skill แล้วตรวจว่ามี `SKILL.md`:
+   ```powershell
+   git clone https://github.com/<owner>/<repo>.git "$HOME\.claude\skills\<skill>"
+   Test-Path "$HOME\.claude\skills\<skill>\SKILL.md"    # ต้องได้ True
+   ```
 5. `(20, S1)` **agent เสนอติดตั้ง/ปฏิเสธ — และต้องมีเหตุผลปฏิเสธ ≥1 ทางเลือกต่อ 1 ความสามารถ** (นี่คือคอลัมน์ 5):
    > จากคอลัมน์ `kept` ของทุกแถวใน `personal/capabilities.md` ให้เลือก **1 ตัวที่ควรติดตั้งสัปดาห์นี้** และเขียนคอลัมน์ `rejected because` ของทุกแถวเป็น `ไม่ติดตั้ง <name> — <เหตุผล 1 บรรทัด>` อย่างน้อยแถวละ 1 ตัว
    > เกณฑ์ที่ใช้ตัดสิน (เขียนเหตุผลให้ตรงกับข้อใดข้อหนึ่ง): (ก) ต้องใช้ credential/บัญชีที่ผมยังไม่มี (ข) ทำสิ่งที่ `check-*` ใน `$G\scripts\` ทำอยู่แล้ว (ค) ต้องรัน service ตลอดเวลา (ง) ไม่มี SKILL.md / ติดตั้งแล้วพิสูจน์ไม่ได้ (จ) ต้องจ่ายเงินก่อนเห็นผล
@@ -162,7 +177,7 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
 | --- | --- | --- | --- |
 | `$B\personal\capabilities.md` | `$B` | `setup.ps1` | 5 คอลัมน์ ≥5 แถว committed |
 | `$B\SKILLS.md` | `$B` | ข้อ 8 (`Set-Content`) | 5 คอลัมน์ ≥1 แถว committed |
-| `$B\notes\tooling-log.md` | `$B` | `setup.ps1` (ถ้าไม่มี สร้างข้อ 0) | 5 ป้ายต่อ 1 skill |
+| `$B\notes\tooling-log.md` | `$B` | ข้อ 0 (`New-Item -ItemType File -Force`) + `setup.ps1` | 5 ป้ายต่อ 1 skill |
 | `$B\notes\skill-use-M25.md` | `$B` | มีแล้ว (`setup.ps1`) | gitignored, gate อ่าน |
 | `$B\knowledge\agent-lessons.md` | `$B` | `setup.ps1` | 1 หัวข้อ `#skill` |
 
@@ -182,6 +197,12 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
 
 ## 5. ติดตรงไหน → คำสั่งปลด (3 ข้อ เขียนจากอาการ ไม่ใช่จากสาเหตุ)
 
+- ขึ้น `FAIL check-machine profile=full failed=<n>` → มี checks ตกตั้งแต่ยังไม่เริ่ม (โฟลเดอร์/ไฟล์ของ brain หาย เช่น `notes\` หรือ `.claude\`). ปลด: ดู checks ที่ตกก่อน แล้วสร้างใหม่ด้วย `setup.ps1` (ไม่ต้อง `-Force`; ของเดิมไม่ถูกเขียนทับ):
+  ```powershell
+  & "$G\scripts\check-machine.ps1" -Profile full -Repo $B
+  & "$G\scripts\setup.ps1" -Root $B
+  ```
+  ถ้ายังตกที่ check เดิม ให้อ่านชื่อ check ในบรรทัด `FAIL` แล้วแก้เฉพาะข้อนั้น (เช่น `PASS setup` แล้วรัน `check-machine` ซ้ำ)
 - ขึ้น `FAIL check-proof tool=<skill> missing where: ran:` → `tooling-log.md` มีบรรทัดไม่ครบ 5 ป้าย. ปลด (ให้ agent เติม ไม่ใช่คุณพิมพ์แทน):
   ```powershell
   & "$G\scripts\check-proof.ps1" -Repo $B -Tool <skill>

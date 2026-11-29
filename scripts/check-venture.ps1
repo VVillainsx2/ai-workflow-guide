@@ -1,7 +1,8 @@
 #Requires -Version 7.0
-# check-venture.ps1 - proves every ventures\<slug>\ folder carries the four things
-# the ritual promises: a stop-by date, >=2 options with a rejection, a decision
-# that comes due in the future, and at least one experiment with expected+observed.
+# check-venture.ps1 - proves every ventures\<slug>\ folder carries the five things
+# the ritual promises: a stop-by date still ahead, an interview with >=5 asked
+# questions, >=2 options with a rejection, a decision that comes due in the future,
+# and at least one experiment with expected+observed.
 # Read-only. Exit 0 pass, 1 fail, 3 precondition.
 [CmdletBinding()]
 param(
@@ -53,6 +54,30 @@ function Get-ExperimentRows([string]$text) {
   return $rows
 }
 
+# an interview is evidence of a conversation, so its questions table must carry the answers
+function Get-QuestionRows([string]$text) {
+  $lines = $text -split "`r?`n"
+  $inSection = $false
+  $inTable = $false
+  $cols = 0
+  $rows = 0
+  foreach ($line in $lines) {
+    $l = $line.Trim()
+    if ($l -match '^##\s') {
+      $inSection = ($l -match '^##\s+questions\b')
+      $inTable = $false
+      continue
+    }
+    if (-not $inSection) { continue }
+    if ($l -notmatch '^\|') { $inTable = $false; continue }
+    if ($l -match '^\|[\s:|-]+\|?$') { continue }
+    $c = @(($l.Trim('|') -split '\|') | ForEach-Object { $_.Trim() })
+    if (-not $inTable) { $inTable = $true; $cols = $c.Count; continue }
+    if ($c.Count -eq $cols) { $rows++ }
+  }
+  return $rows
+}
+
 try {
   if (-not (Test-Path -LiteralPath $Repo)) { Stop-Precondition "repo not found: $Repo" }
   $dir = Join-Path $Repo 'ventures'
@@ -89,6 +114,24 @@ try {
       }
       elseif (-not (Test-Date $m.Groups['v'].Value)) {
         "FAIL ${rel}/brief.md: stop_by '$($m.Groups['v'].Value)' is not yyyy-MM-dd"
+        $bad++
+      }
+      elseif ([datetime]::ParseExact($m.Groups['v'].Value, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) -le $today) {
+        "FAIL ${rel}/brief.md: stop_by is in the past ($($m.Groups['v'].Value)); today $($today.ToString('yyyy-MM-dd'))"
+        $bad++
+      }
+    }
+
+    $interview = Join-Path $f.FullName 'interview.md'
+    if (-not (Test-Path -LiteralPath $interview)) {
+      "FAIL ${rel}/interview.md: missing (need >=5 rows in the '## questions' table)"
+      $bad++
+    }
+    else {
+      $t = Get-Content -LiteralPath $interview -Raw -Encoding utf8
+      $q = Get-QuestionRows $t
+      if ($q -lt 5) {
+        "FAIL ${rel}/interview.md: $q question row(s), need >=5 (questions the agent actually asked)"
         $bad++
       }
     }
@@ -150,7 +193,7 @@ try {
 
   $live = $folders.Count - $abandoned
   if ($bad -gt 0) { "FAIL check-venture ventures=$($folders.Count) live=$live bad=$bad"; exit 1 }
-  "PASS check-venture ventures=$($folders.Count) live=$live abandoned=$abandoned checks=4"
+  "PASS check-venture ventures=$($folders.Count) live=$live abandoned=$abandoned checks=5"
   exit 0
 }
 catch {

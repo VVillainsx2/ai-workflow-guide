@@ -25,12 +25,13 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
 ```powershell
 & "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 & "$G\scripts\check-inbox.ps1" -Repo $B
+& "$G\scripts\check-citations.ps1" -Repo $B -Answer personal\capabilities.md -Min 5
 ```
 
-ต้องเห็นบรรทัดสุดท้าย `PASS check-inbox` (ไม่ใช่แค่ exit 0 — design §2.2 ข้อ 10)
+ต้องเห็น 3 บรรทัดนี้ (ไม่ใช่แค่ exit 0 — design §2.2 ข้อ 10): `PASS check-machine profile=full` · `PASS check-inbox` · `PASS check-citations`
 
-- สภาพที่ต้องมี: M1 + M2 ผ่าน (มี `personal/` 6 ไฟล์) และ **M2.5 ผ่าน** (`personal\capabilities.md` ≥5 แถว) — เพราะคำถามที่ดีงอกจากช่องว่างที่ระบุไว้แล้ว; `tooling-log.md` มีอยู่; `inbox\` ไม่มีไฟล์ค้างเกิน 7 วัน
-- ถ้าไม่ครบ: ไม่มี `capabilities.md` → M2.5 ข้อ 2; `inbox\` มีของค้าง → `& "$G\scripts\check-inbox.ps1" -Repo $B` อ่านบรรทัด `FAIL inbox/... : n days old` แล้วเก็บเข้า `knowledge\` ก่อนเริ่ม
+- สภาพที่ต้องมี: M1 + M2 ผ่าน (มี `personal/` 6 ไฟล์) และ **M2.5 ผ่าน** — `personal\capabilities.md` ≥5 แถว **และ** ทุก citation เปิดบรรทัดนั้นเจอจริง (`PASS check-citations` ข้างบนคือตัวพิสูจน์ ไม่ใช่การอ่านจำนวนแถว) — เพราะคำถามที่ดีงอกจากช่องว่างที่ระบุไว้แล้ว; `tooling-log.md` มีอยู่; `inbox\` ไม่มีไฟล์ค้างเกิน 7 วัน
+- ถ้าไม่ครบ: `FAIL check-machine profile=full failed=<n>` → รัน `& "$G\scripts\setup.ps1" -Root $B` แล้วตรวจซ้ำ; `FAIL check-citations n citation(s) < min 5` → M2.5 ข้อ 2 (เติมแถวที่มี citation จริง); `inbox\` มีของค้าง → `& "$G\scripts\check-inbox.ps1" -Repo $B` อ่านบรรทัด `FAIL inbox/... : n days old` แล้วเก็บเข้า `knowledge\` ก่อนเริ่ม
 - **stage นี้มีเวลารอ 3–5 วัน** — gate ออกแบบให้ผ่านได้สองทาง: มีคำตอบจริง ≥3 ข้อ **หรือ** มีใบคำถามที่ส่งจริง + `.pending` ผู้ป่วยช้าไม่ทำให้หลักสูตรค้าง
 - กฎที่ต้องอ่านก่อนเริ่ม: **agent เขียนได้แค่ใบคำถาม ห้ามแต่งคำตอบ** — คำตอบทุกข้อต้องมี `source:` (ใครตอบ) และ `asked_on:` (ถามเมื่อไร) มิฉะนั้นมันคือความรู้ที่กุขึ้น
 
@@ -73,9 +74,9 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
      '| 2 | <คำถามข้อ 2> | <...> |',
      '| 3 | <คำถามข้อ 3> | <...> |'
    ) | Set-Content -Encoding utf8NoBOM "$B\knowledge\questions\$rcpt-$day.md"
-   & "$G\scripts\check-table.ps1" -File "$B\knowledge\questions\$rcpt-$day.md" -Cols 3 -Min 3
+   & "$G\scripts\check-table.ps1" -File "$B\knowledge\questions\$rcpt-$day.md" -Cols 3 -Min 3 -Max 8
    ```
-   ต้องเห็น `PASS check-table cols=3` — ใบคำถามมีตารางเดียว 3 คอลัมน์ และบรรทัด `sent_on:` เว้นว่างไว้จนถึงข้อ 5
+   ต้องเห็น `PASS check-table cols=3` — ใบคำถามมีตารางเดียว 3 คอลัมน์, ≥3 ข้อ และ **ไม่เกิน 8 ข้อ** (`-Max 8`; ถ้าเกินจะขึ้น `FAIL check-table 9 data rows > -Max 8`) และบรรทัด `sent_on:` เว้นว่างไว้จนถึงข้อ 5
 4. `(8, S1)` **agent ตรวจคำถามทีละข้อ** (ขั้นนี้คือหัวใจ — คำถามที่ตอบไม่ได้คือคำถามที่เสียเที่ยว):
    > ตรวจ `knowledge/questions/<recipient>-<date>.md` ทีละข้อ แล้วตอบ 3 อย่างต่อข้อ: (1) คนนี้ตอบได้จากสิ่งที่เขารู้จริงหรือไม่ (2) เป็นคำถามปลายเปิดที่ตอบเป็นตัวเลข/ข้อความสั้นได้หรือไม่ (3) ถามได้ทีละข้อโดยไม่ต้องมีคำถามก่อนหน้าหรือไม่
    > ข้อไหนไม่ผ่าน ให้เขียนคำถามใหม่ในที่เดิม (ไม่เพิ่มแถว) แล้วสรุป 1 บรรทัดว่าข้อไหนถูกเขียนใหม่เพราะอะไร
@@ -110,11 +111,10 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
    source: <ชื่อคนที่ตอบ> (<บทบาท>)
    asked_on: <yyyy-mm-dd ที่ส่งคำถาม>
    ```
-   แล้วปิด marker ของใบนั้น:
-   ```powershell
-   Remove-Item "$B\knowledge\questions\$rcpt-$day.md.pending" -ErrorAction SilentlyContinue
-   ```
-7. `(5, S1)` **ทำดัชนีคำตอบ + ทำ inbox ให้สะอาด** — `knowledge\questions\answers.md` เป็นตารางเดียว 5 คอลัมน์ (ใช้เป็นทางผ่าน (i) ของ gate). คอลัมน์ `file` ลงท้ายด้วย `:1` — บรรทัดที่ 1 ของไฟล์คำตอบคือบรรทัด `source:` ที่ `check-citations` เปิดตามได้:
+   **ห้ามลบ `.pending` ในขั้นนี้** — marker ถูกปิดที่ข้อ 7 เฉพาะเมื่อ `answers.md` มี ≥3 แถวแล้วเท่านั้น. การลบ marker คือการบอกว่า "ได้ครบแล้ว" ซึ่งยังไม่จริง — และถ้าลบตอนที่ยังมีคำตอบ 1–2 ข้อ คุณจะตกอยู่ระหว่างทาง (i) กับ (ii) ที่ไม่ผ่านทั้งคู่
+7. `(5, S1)` **ทำดัชนีคำตอบ + ทำ inbox ให้สะอาด** — `knowledge\questions\answers.md` เป็นตารางเดียว 5 คอลัมน์ (ใช้เป็นทางผ่าน (i) ของ gate). คอลัมน์ `file` ลงท้ายด้วย `:1` — บรรทัดที่ 1 ของไฟล์คำตอบคือบรรทัด `source:` ที่ `check-citations` เปิดตามได้.
+
+   **ถ้ามีคำตอบจริง ≥3 ข้อ** — เขียนดัชนีด้วยบล็อกนี้ แล้วปิด marker:
    ```powershell
    @(
      '# answers',
@@ -123,10 +123,16 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
      '| --- | --- | --- | --- | --- |',
      '| <yyyy-mm-dd ที่ได้คำตอบ> | <topic> | knowledge/<domain>/<date>-<topic>.md:1 | <ชื่อคนตอบ> | <yyyy-mm-dd ที่ถาม> |'
    ) | Set-Content -Encoding utf8NoBOM "$B\knowledge\questions\answers.md"
+   & "$G\scripts\check-table.ps1" -File "$B\knowledge\questions\answers.md" -Cols 5 -Min 3
+   & "$G\scripts\check-citations.ps1" -Repo $B -Answer knowledge\questions\answers.md -Min 3
    & "$G\scripts\check-inbox.ps1" -Repo $B
-   & "$G\scripts\check-table.ps1" -File "$B\knowledge\questions\$rcpt-$day.md" -Cols 3 -Min 3
+   Remove-Item "$B\knowledge\questions\$rcpt-$day.md.pending" -ErrorAction SilentlyContinue
    ```
-   ถ้าคำตอบยังไม่มา: **อย่าสร้าง `answers.md`** — ข้ามไปข้อ 8 แล้วปิดที่ทาง (ii) (ใบคำถาม + `sent_on:` + `.pending` คือหลักฐานของวันนี้); `answers.md` เกิดเมื่อมีคำตอบจริง ≥1 ข้อ และจะครบ 3 แถวเมื่อผ่านทาง (i)
+   ต้องเห็น `PASS check-table cols=5` · `PASS check-citations` · `PASS check-inbox` ก่อนลบ `.pending` — ถ้ายังไม่ครบ 3 แถว อย่ารัน `Remove-Item`
+
+   **ถ้ามีคำตอบ 1–2 ข้อ** — **ห้ามสร้าง `answers.md`** (ตาราง 2 แถวจะตก `-Min 3` และทำให้เข้าใจผิดว่าทาง (i) ใกล้เสร็จ): เก็บไฟล์คำตอบไว้ที่ `knowledge\<domain>\` ตามข้อ 6, **เก็บ `.pending` ไว้**, รัน `& "$G\scripts\check-inbox.ps1" -Repo $B` ให้สะอาด แล้วปิด session ที่ทาง (ii)
+
+   **ถ้าคำตอบยังไม่มาเลย** — เหมือนกัน: ไม่สร้าง `answers.md`, ไม่ลบ `.pending`, ปิดที่ทาง (ii) (ใบคำถาม + `sent_on:` + `.pending` คือหลักฐานของวันนี้); `answers.md` เกิดเมื่อมีคำตอบจริง ≥3 ข้อเท่านั้น
 8. `(15, S1)` **ปิด session ด้วยการกระทำ** — เขียน 2–3 บรรทัด (tag `#question`) ลง `$B\knowledge\agent-lessons.md` ว่า "วันนี้ผ่านทาง (i) หรือ (ii)" + commit + push:
    ```powershell
    git -C $B add knowledge/
@@ -155,7 +161,7 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
 | เงื่อนไข | producer | คำสั่งที่ตรวจ | บรรทัดที่ต้องเห็น |
 | --- | --- | --- | --- |
 | **ทาง (i):** มีคำตอบจริง ≥3 ข้อที่กรอกแล้ว พร้อม `source:` (ใคร) + `asked_on:` (ถามเมื่อไร) | agent กรอก (ข้อ 6) + ดัชนี (ข้อ 7) | `& "$G\scripts\check-table.ps1" -File "$B\knowledge\questions\answers.md" -Cols 5 -Min 3` | `PASS check-table cols=5` |
-| **ทาง (ii):** ใบคำถามมีอยู่จริง ≤8 ข้อ + บรรทัด `sent_on:` ที่เป็นวันที่จริง + ไฟล์ `.pending` | คุณส่งจริง (ข้อ 5) | `& "$G\scripts\check-table.ps1" -File "$B\knowledge\questions\<recipient>-<date>.md" -Cols 3 -Min 3` · `Select-String -LiteralPath "$B\knowledge\questions\<recipient>-<date>.md" -Pattern '^sent_on: \d{4}-\d{2}-\d{2}$'` · `Test-Path "$B\knowledge\questions\<recipient>-<date>.md.pending"` | `PASS check-table cols=3` · `sent_on: ` · `True` |
+| **ทาง (ii):** ใบคำถามมีอยู่จริง ≤8 ข้อ + บรรทัด `sent_on:` ที่เป็นวันที่จริง + ไฟล์ `.pending` | คุณส่งจริง (ข้อ 5) | `& "$G\scripts\check-table.ps1" -File "$B\knowledge\questions\<recipient>-<date>.md" -Cols 3 -Min 3 -Max 8` · `Select-String -LiteralPath "$B\knowledge\questions\<recipient>-<date>.md" -Pattern '^sent_on: \d{4}-\d{2}-\d{2}$'` · `Test-Path "$B\knowledge\questions\<recipient>-<date>.md.pending"` | `PASS check-table cols=3` · `sent_on: ` · `True` |
 | `inbox\` ไม่มีไฟล์ดิบค้างเกิน 7 วัน (ไฟล์ที่ยังไม่ถูกเก็บเข้า `knowledge\`) | `check-inbox.ps1` อ่าน `$B\inbox\` | `& "$G\scripts\check-inbox.ps1" -Repo $B` | `PASS check-inbox` |
 | ทุกคำตอบที่กรอกชี้ไฟล์ที่ agent เก็บจริง (ไม่มีแถวที่ `file` ชี้ไฟล์ที่ไม่มี) — ทาง (i) เท่านั้น | `check-citations.ps1` อ่าน `answers.md` | `& "$G\scripts\check-citations.ps1" -Repo $B -Answer knowledge\questions\answers.md -Min 3` | `PASS check-citations` |
 
@@ -165,7 +171,7 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
 
 - ขึ้น `FAIL check-table cols=` (อ่านว่า 5 หรือ 3 ไม่ตรง) → ไฟล์เดียวมีสองตารางต่างรูป. ปลด: ใบคำถามต้องมี **ตารางเดียว 3 คอลัมน์** และดัชนีคำตอบคือ `answers.md` **5 คอลัมน์** — ย้ายตารางผิดที่ออก:
   ```powershell
-  & "$G\scripts\check-table.ps1" -File "$B\knowledge\questions\<recipient>-<date>.md" -Cols 3 -Min 3
+  & "$G\scripts\check-table.ps1" -File "$B\knowledge\questions\$rcpt-$day.md" -Cols 3 -Min 3 -Max 8
   ```
 - ขึ้น `FAIL check-inbox files=<n> stale=<m>` → มีไฟล์ดิบใน `inbox\` เกิน 7 วัน. ปลด (เก็บเข้า `knowledge\` ไม่ใช่ลบ):
   ```powershell

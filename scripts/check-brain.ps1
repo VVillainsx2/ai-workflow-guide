@@ -3,7 +3,7 @@
 param(
   [string]$Repo = 'C:\dev\second-brain',
   [string]$Guide = (Split-Path -Parent $PSScriptRoot),
-  [ValidateSet('costs', 'personal', 'private', 'all')][string]$Rules = 'all'
+  [ValidateSet('costs', 'personal', 'recipes', 'private', 'all')][string]$Rules = 'all'
 )
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $PSDefaultParameterValues['*:Encoding'] = 'utf8NoBOM'
@@ -14,6 +14,7 @@ try {
   $costRows = 0; $costBad = 0
   $pFiles = 0; $pBad = 0
   $prTracked = 0; $prBad = 0
+  $recRows = 0; $recBad = 0
 
   # costs: unit + source non-empty and price numeric, or the agent invented a number
   if ($Rules -in 'costs', 'all') {
@@ -52,6 +53,47 @@ try {
       if ($bare -notmatch '^\d+(\.\d+)?$') { "FAIL check-brain costs.md:$rowNo price '$price' is not numeric"; $costBad++ }
     }
     if ($costRows -eq 0) { 'FAIL check-brain costs.md has no data rows'; $costBad++ }
+  }
+
+  # recipes: dose per cup + unit + source, or per-cup cost cannot be computed at all
+  if ($Rules -in 'recipes', 'all') {
+    $recipesPath = Join-Path $Repo 'business\recipes.md'
+    if (-not (Test-Path -LiteralPath $recipesPath)) {
+      'FAIL check-brain missing business\recipes.md'
+      exit 1
+    }
+    $lines = @(Get-Content -LiteralPath $recipesPath -Encoding utf8)
+    $headerAt = -1; $col = @{}
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+      if ($lines[$i] -match '^\s*\|.*\bdose\b') {
+        $cells = @(($lines[$i].Trim().Trim('|') -split '\|') | ForEach-Object { $_.Trim().ToLowerInvariant() })
+        for ($c = 0; $c -lt $cells.Count; $c++) { if (-not $col.ContainsKey($cells[$c])) { $col[$cells[$c]] = $c } }
+        $headerAt = $i
+        break
+      }
+    }
+    if ($headerAt -lt 0) { 'FAIL check-brain business\recipes.md has no table header containing dose'; exit 1 }
+    foreach ($need in 'item', 'dose', 'unit', 'source') {
+      if (-not $col.ContainsKey($need)) { "FAIL check-brain recipes.md header missing column '$need'"; exit 1 }
+    }
+    for ($i = $headerAt + 1; $i -lt $lines.Count; $i++) {
+      $line = $lines[$i]
+      if ($line -notmatch '^\s*\|') { continue }
+      if ($line -match '^\s*\|[\s:|-]+\|?\s*$') { continue }
+      $cells = @(($line.Trim().Trim('|') -split '\|') | ForEach-Object { $_.Trim() })
+      $recRows++
+      $rowNo = $i + 1
+      $name = if ($col['item'] -lt $cells.Count) { $cells[$col['item']] } else { '' }
+      $unit = if ($col['unit'] -lt $cells.Count) { $cells[$col['unit']] } else { '' }
+      $src = if ($col['source'] -lt $cells.Count) { $cells[$col['source']] } else { '' }
+      $dose = if ($col['dose'] -lt $cells.Count) { $cells[$col['dose']] } else { '' }
+      if (-not $name) { "FAIL check-brain recipes.md:$rowNo item is empty"; $recBad++ }
+      $bare = $dose -replace '[,\s]', ''
+      if ($bare -notmatch '^\d+(\.\d+)?$') { "FAIL check-brain recipes.md:$rowNo dose '$dose' is not numeric"; $recBad++ }
+      if (-not $unit -or $unit -in '-', '?', 'n/a') { "FAIL check-brain recipes.md:$rowNo unit is empty"; $recBad++ }
+      if (-not $src -or $src -in '-', '?', 'n/a') { "FAIL check-brain recipes.md:$rowNo source is empty"; $recBad++ }
+    }
+    if ($recRows -eq 0) { 'FAIL check-brain recipes.md has no data rows'; $recBad++ }
   }
 
   # personal: a file of prose is not a brain — facts are numbered lines
@@ -109,10 +151,17 @@ try {
     exit 0
   }
 
-  $totalBad = $costBad + $pBad + $prBad
-  "costs rows=$costRows bad=$costBad | personal files=$pFiles bad=$pBad | private tracked=$prTracked bad=$prBad (rules=$Rules)"
+  if ($Rules -eq 'recipes') {
+    "recipes rows=$recRows bad=$recBad"
+    if ($recBad -gt 0) { "FAIL check-brain $recBad problem(s)"; exit 1 }
+    'PASS check-brain recipes rows=' + $recRows
+    exit 0
+  }
+
+  $totalBad = $costBad + $pBad + $prBad + $recBad
+  "costs rows=$costRows bad=$costBad | recipes rows=$recRows bad=$recBad | personal files=$pFiles bad=$pBad | private tracked=$prTracked bad=$prBad (rules=$Rules)"
   if ($totalBad -gt 0) { "FAIL check-brain $totalBad problem(s)"; exit 1 }
-  'PASS check-brain costs rows=' + $costRows + ' personal files=' + $pFiles
+  'PASS check-brain costs rows=' + $costRows + ' recipes rows=' + $recRows + ' personal files=' + $pFiles
   exit 0
 }
 catch {

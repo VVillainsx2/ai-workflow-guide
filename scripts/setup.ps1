@@ -55,13 +55,20 @@ $builtin = @{
         '<!-- one heading per lesson; tags: #tool #verify #prompt #permission -->',
         ''
     ) -join "`n"
+    'tooling-log'     = @(
+        '# tooling-log',
+        '',
+        '<!-- one block per tool: tool: / version: / where: / sha256: / ran: / negative: -->',
+        ''
+    ) -join "`n"
 }
 
 $specs = @(
     [pscustomobject]@{ Rel = 'AGENTS.md'; Template = 'AGENTS.md' },
     [pscustomobject]@{ Rel = '.gitignore'; Builtin = 'gitignore' },
     [pscustomobject]@{ Rel = 'content\published.md'; Builtin = 'published' },
-    [pscustomobject]@{ Rel = 'knowledge\agent-lessons.md'; Builtin = 'agent-lessons' }
+    [pscustomobject]@{ Rel = 'knowledge\agent-lessons.md'; Builtin = 'agent-lessons' },
+    [pscustomobject]@{ Rel = 'notes\tooling-log.md'; Builtin = 'tooling-log' }
 )
 
 $templateDir = Join-Path $Guide 'templates'

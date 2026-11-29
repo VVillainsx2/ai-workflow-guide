@@ -3,7 +3,8 @@
 param(
   [Parameter(Mandatory)][string]$File,
   [Parameter(Mandatory)][int]$Cols,
-  [Parameter(Mandatory)][int]$Min
+  [Parameter(Mandatory)][int]$Min,
+  [int]$Max = 0
 )
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $PSDefaultParameterValues['*:Encoding'] = 'utf8NoBOM'
@@ -58,6 +59,7 @@ try {
 
   if ($tables -eq 0) { "FAIL check-table no markdown table in $File"; exit 1 }
   if ($data -lt $Min) { "FAIL check-table $data data rows < -Min $Min"; exit 1 }
+  if ($Max -gt 0 -and $data -gt $Max) { "FAIL check-table $data data rows > -Max $Max"; exit 1 }
   if ($bad -gt 0) { "FAIL check-table $bad problem(s) across $tables table(s)"; exit 1 }
 
   "PASS check-table cols=$Cols rows=$data tables=$tables file=$File"

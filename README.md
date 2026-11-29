@@ -25,9 +25,9 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
 | --- | --- | --- | --- | --- |
 | M1 `stages/01-read-first-answer.md` | agent อ่านไฟล์ของคุณ | `$B\personal\` 3 ไฟล์ seed (คุณเขียนเอง) + `notes\answer-M1.md` + `notes\verify-M1.md`; `business\costs.md` เป็นโบนัสถ้ามีธุรกิจ | `check-machine -Profile full` · `check-brain -Rules personal` · `check-citations -Min 6` · `check-remote` | ☐ |
 | M2 `stages/02-write-inside-a-fence.md` | agent เขียนไฟล์ (commit เป็นของผม) | `$B\AGENTS.md` v1 (8 หมวด) + `personal\` 3 ไฟล์จาก grillme + รั้ว `personal\private\` + ไฟล์ที่ agent เขียน (`personal\week-plan.md`) | `check-permissions` · `check-notes -Need A,B,C` · subject `feat(personal): week plan v1` · `check-brain -Rules private` | ☐ |
-| M2.5 `stages/02a-capability-discovery.md` | agent เสนอความสามารถใหม่และติดตั้งได้ (ผมอนุมัติทุกตัว) | `$B\personal\capabilities.md` (5–8 แถว ทุกแถวมี citation) + skill 1 ตัวที่พิสูจน์ 5 บรรทัด + `$B\SKILLS.md` แถวแรก | `check-table -Cols 5` · `check-citations` · `check-proof -Tool <skill>` | ☐ |
-| M2.6 `stages/02b-ask-someone.md` | agent เขียนคำถาม แต่คนที่ตอบคือคนจริง | `$B\knowledge\questions\<recipient>-<date>.md` + ≥3 คำตอบที่มี `source:`/`asked_on:` **หรือ** `.pending` | `check-table` · `Select-String sent_on:` · `check-inbox` | ☐ |
-| M3 `stages/03-trustworthy-numbers.md` | agent แก้ความรู้เดิม และตัวเลขไปถึงการตัดสินใจเรื่องเงิน (ถ้ามีธุรกิจ) | `$B\decisions\YYYY-MM-*.md` + `notes\verify-M3.md` (2 แหล่ง) | `check-citations` ×3 · `check-template` · `check-decisions` · `check-inbox` | ☐ |
+| M2.5 `stages/02a-capability-discovery.md` | agent เสนอความสามารถใหม่และติดตั้งได้ (ผมอนุมัติทุกตัว) | `$B\personal\capabilities.md` (5–8 แถว ทุกแถวมี citation) + skill 1 ตัวที่พิสูจน์ 5 บรรทัด + `$B\SKILLS.md` แถวแรก | `check-table -Cols 5` (FAIL จนกว่าจะครบ ≥5 แถว) · `check-citations -Min 5` · `check-proof -Tool <skill>` | ☐ |
+| M2.6 `stages/02b-ask-someone.md` | agent เขียนคำถาม แต่คนที่ตอบคือคนจริง | `$B\knowledge\questions\<recipient>-<date>.md` + ≥3 คำตอบที่มี `source:`/`asked_on:` **หรือ** `.pending` | `check-table -Cols 3 -Max 8` · `Select-String sent_on:` · `check-inbox` · `check-citations -Min 5` (prereq) | ☐ |
+| M3 `stages/03-trustworthy-numbers.md` | agent แก้ความรู้เดิม และตัวเลขไปถึงการตัดสินใจเรื่องเงิน (ถ้ามีธุรกิจ) | `$B\decisions\YYYY-MM-*.md` + `notes\verify-M3.md` (2 แหล่ง) + `business\recipes.md` (โดสต่อแก้ว) | `check-citations` ×3 · `check-brain -Rules recipes` · `check-template` · `check-decisions` · `check-inbox` | ☐ |
 | M4 `stages/04-competitor-loop.md` | agent เขียนประวัติ git | `$B\knowledge\competitors\` 2 ไฟล์ + 2 commit ที่ agent ทำ | `check-report -Rules fields` · subject `research(competitors):` · `check-remote` | ☐ |
 | M5 `stages/05-one-voice-skill.md` | agent ผลิตข้อความที่ลูกค้าเห็น ซ้ำได้ | `$B\skills\cafe-copywriter\SKILL.md` + `.claude\skills\` link + `content\published.md` | `check-skill` · `check-skill-link` · `check-copy` | ☐ |
 | M6 `stages/06-unattended.md` | agent รันตามเวลาโดยไม่มีคนดู | `$B\inbox\weekly-<stamp>.md` + `weekly-log-<stamp>.md` + `$S\runs.jsonl` | log `exit_code: 0` + `task_last_run` ตรง · `check-copy -Draft` · `check-notes -Need W1..W4` | ☐ |
@@ -41,7 +41,7 @@ ritual อยู่ที่ [`VENTURE.md`](./VENTURE.md) หน้าเดี�
 
 | module | boundary | artifact | gate | status |
 | --- | --- | --- | --- | --- |
-| M9 `stages/09-venture-loop.md` | agent ช่วยตัดสินและทดลองใน venture ของคุณเอง | `$B\ventures\<slug>\` 5 ไฟล์ (brief · interview · options · decision · experiments) + สำเนาใน `$B\decisions\` | `check-venture -Repo $B` · `check-decisions -Repo $B` · subject `feat(venture):` | ☐ |
+| M9 `stages/09-venture-loop.md` | agent ช่วยตัดสินและทดลองใน venture ของคุณเอง | `$B\ventures\<slug>\` 5 ไฟล์ (brief · interview ≥5 คำถาม · options · decision · experiments) + สำเนาใน `$B\decisions\` | `check-venture -Repo $B` (stop_by อนาคต + interview ≥5 แถว) · `check-decisions -Repo $B` · subject `feat(venture):` | ☐ |
 | ต่อเนื่อง (ไม่มี module) | ไตรมาสละครั้ง: ตัวคุณเองยังตรงกับ `personal\` ไหม | `$B\personal-drift-YYYY-Qn.md` (จาก `templates/personal-drift.md`) | คำตอบที่เปลี่ยนแล้วมี `as-of:` ใน `personal\` | ☐ |
 
 - `templates\venture\` — 5 แม่แบบ (`brief` `interview` `options` `decision` `experiments`) ที่ M9 เติม; `check-venture.ps1` ตรวจ 4 อย่างจากไฟล์เหล่านี้ ไม่ได้ตรวจคุณภาพความคิด

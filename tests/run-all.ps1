@@ -84,6 +84,8 @@ function Add-Case {
 Add-Case 'brain-pass' 'check-brain.ps1' 0 'PASS' 'brain' { param($r) @('-Repo', $r) }
 Add-Case 'brain-costs-unit' 'check-brain.ps1' 1 'FAIL' 'broken' { param($r) @('-Repo', $r, '-Rules', 'costs') }
 Add-Case 'brain-personal-facts' 'check-brain.ps1' 1 'FAIL' 'broken' { param($r) @('-Repo', $r, '-Rules', 'personal') }
+Add-Case 'brain-recipes-pass' 'check-brain.ps1' 0 'PASS' 'brain' { param($r) @('-Repo', $r, '-Rules', 'recipes') }
+Add-Case 'brain-recipes-missing-unit' 'check-brain.ps1' 1 'FAIL' 'broken' { param($r) @('-Repo', $r, '-Rules', 'recipes') }
 
 # ---------------------------------------------------------------- check-citations
 Add-Case 'citations-pass' 'check-citations.ps1' 0 'PASS' 'brain' { param($r) @('-Repo', $r, '-Answer', (Get-Variant 'answer-good.md'), '-Min', '2') }
@@ -212,6 +214,25 @@ Add-Case 'venture-missing-stop-by' 'check-venture.ps1' 1 'FAIL' 'venture' `
     $text = [IO.File]::ReadAllText($p)
     $text = $text -replace '(?m)^stop_by:.*$', ''
     [IO.File]::WriteAllText($p, $text, [Text.UTF8Encoding]::new($false))
+}
+
+Add-Case 'venture-stop-by-past' 'check-venture.ps1' 1 'FAIL' 'venture' `
+{ param($r) @('-Repo', $r) } `
+{
+    param($r)
+    $p = Join-Path $r 'ventures\oat-cookies\brief.md'
+    $text = [IO.File]::ReadAllText($p)
+    $text = $text -replace '(?m)^stop_by:.*$', 'stop_by: 2020-01-01'
+    [IO.File]::WriteAllText($p, $text, [Text.UTF8Encoding]::new($false))
+}
+
+Add-Case 'venture-interview-thin' 'check-venture.ps1' 1 'FAIL' 'venture' `
+{ param($r) @('-Repo', $r) } `
+{
+    param($r)
+    $p = Join-Path $r 'ventures\oat-cookies\interview.md'
+    $lines = [IO.File]::ReadAllLines($p) | Where-Object { $_ -notmatch '^\|\s*[1-5]\s*\|' }
+    [IO.File]::WriteAllLines($p, [string[]]$lines, [Text.UTF8Encoding]::new($false))
 }
 
 # ---------------------------------------------------------------- check-inbox

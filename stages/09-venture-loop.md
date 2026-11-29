@@ -55,11 +55,11 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
    ```powershell
    $slug = 'oat-cookies'          # อังกฤษตัวเล็ก คั่น '-'; เปลี่ยนเป็นของจริง
    New-Item -ItemType Directory -Force "$B\ventures\$slug" | Out-Null
-   Set-Content "$B\notes\m9-slug.txt" -Value $slug -Encoding utf8NoBOM   # session ถัดไปอ่านค่านี้ ห้ามเดา
+   Set-Content "$B\notes\m9-slug.txt" -Value $slug -Encoding utf8NoBOM   # S2 อ่านค่านี้ด้วยคำสั่งในข้อ 5.1 ห้ามเดา
    ```
    เกณฑ์เลือก: มีคนจ่ายเงินจริงได้ภายใน 8 สัปดาห์ · คุณทำได้คนเดียว ≤6 ชั่วโมง/สัปดาห์ · ถ้าผิดคุณเสียไม่เกินงบใน `brief.md`
 
-2. `(22, S1)` **grill-me** — วางพรอมป์นี้ทั้งก้อนใน agent (แทน `{{REPO}}` เป็น `C:\dev\second-brain` และ `{{SLUG}}` เป็น slug จริงก่อนวาง เพราะ agent ไม่เห็นตัวแปรในเชลล์ของคุณ):
+2. `(22, S1)` **grill-me** — วางพรอมป์นี้ทั้งก้อนใน agent (แทน `{{REPO}}` เป็น `C:\dev\second-brain`, `{{SLUG}}` เป็น slug จริง และ `{{GUIDE}}` เป็น `C:\dev\ai-workflow-guide` ก่อนวาง เพราะ agent ไม่เห็นตัวแปรในเชลล์ของคุณ):
 
    > อ่าน `personal\identity.md` `personal\heuristics.md` `personal\week-shape.md` ใน `{{REPO}}` ให้ครบก่อน
    > แล้วถามฉันเรื่อง venture `{{SLUG}}` **ทีละคำถาม** อย่างน้อย 5 ข้อ: ใครคือคนแรกที่จะซื้อ · เขารู้อะไรที่ทำให้เลือกฉัน · ทำไมยังไม่มีใครซื้อ · ถ้าขาดทุน 2 รอบจะหยุดเมื่อไร · อะไรที่จะไม่ยอมทำเพื่อขาย
@@ -91,6 +91,15 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
 
 **S1 จบที่นี่** — ได้ venture ที่มี brief + interview + options + decision ครบ, ยังไม่มีการทดลองใด ๆ (นั่นคือ S2)
 
+5.1 `(2, S2)` ประกาศ 3 ตัวแปรซ้ำในเชลล์ใหม่ + อ่าน `$slug` คืนจากไฟล์ (ตัวแปรจาก S1 หายไปแล้ว — `Copy-Item` ในข้อ 8 จะเขียนลง `ventures\experiments.md` ถ้า `$slug` ว่าง):
+   ```powershell
+   $G = 'C:\dev\ai-workflow-guide'
+   $B = 'C:\dev\second-brain'
+   $S = Join-Path $env:LOCALAPPDATA 'second-brain'
+   $slug = (Get-Content "$B\notes\m9-slug.txt" -Raw).Trim()
+   Test-Path "$B\ventures\$slug"   # ต้องได้ True ก่อนไปข้อ 6
+   ```
+
 6. `(4, S2)` ตัดสินว่า **ต้องใช้ arena ไหม** (ขั้น 4 ของ `VENTURE.md`) — เงื่อนไขมีแค่สองข้อ:
    - decision นี้ **ย้อนกลับยาก** (เสียเงินก้อน เสียความสัมพันธ์ เสียสัญญา) หรือ
    - ลองมาแล้ว **2 รอบไม่ผ่าน** และยังไม่รู้ว่าเพราะอะไร
@@ -101,7 +110,7 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
    ผลลัพธ์เป็น **ข้อความ** — คุณอ่านแล้วเติม `## chosen` / `## rejected` ใน `options.md` เอง; arena ห้ามแตะไฟล์ใน `$B`
    ถ้าไม่รัน arena ในข้อนี้ ให้ใช้ 14 นาทีเขียนแผนการทดลองรอบแรกให้ละเอียดขึ้น (อะไร/วัดอะไร/กี่ครั้ง) แล้วไปข้อ 8
 
-8. `(52, S2)` **รัน experiment จริง 1 ครั้ง** แล้วบันทึกผล:
+8. `(50, S2)` **รัน experiment จริง 1 ครั้ง** แล้วบันทึกผล:
    ```powershell
    Copy-Item "$G\templates\venture\experiments.md" "$B\ventures\$slug\experiments.md" -Force
    ```
@@ -127,14 +136,14 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
     git -C $B push
     ```
 
-<!-- เวลา: S1 = 2+6+22+20+22+18 = 90/90 · S2 = 4+14+52+12+8 = 90/90 · รวม 2 session = 180 = time_h 3.0 x 60 -->
+<!-- เวลา: S1 = 2+6+22+20+22+18 = 90/90 · S2 = 2+4+14+50+12+8 = 90/90 · รวม 2 session = 180 = time_h 3.0 x 60 -->
 
 ## 3. Artifact
 
 | path | ราก | ใครสร้างโฟลเดอร์ | หลักฐาน |
 | --- | --- | --- | --- |
 | `$B\ventures\<slug>\brief.md` | `$B` | ข้อ 1 (`New-Item -ItemType Directory -Force`) | มี `stop_by:` เป็นวันที่อนาคต + ตัวเลขงบ 3 บรรทัด |
-| `$B\ventures\<slug>\interview.md` | `$B` | ข้อ 1 | ≥5 คำถามที่ agent ถามจริง + ช่องโหว่ที่ยังเปิดอยู่ |
+| `$B\ventures\<slug>\interview.md` | `$B` | ข้อ 1 | ≥5 คำถามที่ agent ถามจริง + ช่องโหว่ที่ยังเปิดอยู่ (`check-venture` นับแถวในตาราง `## questions` — ต่ำกว่า 5 = ตก) |
 | `$B\ventures\<slug>\options.md` | `$B` | ข้อ 1 | ≥2 `## option` ที่หัวข้อต่างกันจริง + `## rejected` 1 บรรทัด/ทาง |
 | `$B\ventures\<slug>\decision.md` | `$B` | ข้อ 1 | `review_on:` อนาคต + criteria 3 ข้อ + ตาราง expected effect |
 | `$B\ventures\<slug>\experiments.md` | `$B` | ข้อ 1 | ≥1 แถวที่ `expected` และ `observed` มีค่าจริง |
@@ -148,9 +157,15 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
 | **ทางเลือกถูกปฏิเสธอย่างมีเหตุผล:** `options.md` มี `## option` ≥2 และมี `## rejected` | ข้อ 4 + ข้อ 5 | `& "$G\scripts\check-venture.ps1" -Repo $B` | `PASS check-venture` (ถ้าตกมันพิมพ์ `FAIL ventures\<slug>/options.md:`) |
 | **decision มีวันกลับมาอ่าน:** `decision.md` `review_on:` อยู่ในอนาคต และสำเนาเข้า `decisions\` แล้ว | ข้อ 5 (คำสั่ง copy 2 บรรทัด) | `& "$G\scripts\check-decisions.ps1" -Repo $B` | `PASS check-decisions files=` |
 | **ทดลองจริง 1 ครั้ง:** `experiments.md` มี ≥1 แถวที่ `expected` + `observed` มีค่า (ไม่ใช่ `-`) | ข้อ 8 (คุณทำจริงก่อนเติม) | `& "$G\scripts\check-venture.ps1" -Repo $B` | `PASS check-venture ventures=1 live=1` |
-| **คำตอบกลับเข้า brain:** ไฟล์ใน `business\` หรือ `knowledge\` ถูกแก้ใน session นี้ และ commit ขึ้น `origin` | ข้อ 9 + ข้อ 10 | `git -C $B log --name-only -1` และ `git -C $B status --short` | ไม่มีไฟล์ค้าง (status ว่าง) |
+| **คำตอบกลับเข้า brain:** ไฟล์ใน `business\` หรือ `knowledge\` ถูกแก้ใน session นี้ และ commit ขึ้น `origin` | ข้อ 9 + ข้อ 10 | `git -C $B log --name-only -1 -- business knowledge` แล้วกรองด้วย `Select-String` (คำสั่งเต็มใต้ตาราง) | เห็นชื่อไฟล์ของ module นั้นจริง เช่น `business/costs.md` หรือ `knowledge/agent-lessons.md` — status ว่างไม่ใช่หลักฐาน (ไม่ได้แก้อะไรก็ว่าง) |
 
-`check-venture` ข้าม venture ที่มี `abandoned.md` ให้ (บรรทัด `SKIP ventures\<slug> abandoned`) — นั่นคือของที่ตั้งใจเก็บไว้ ไม่ใช่ความผิด
+```powershell
+git -C $B log --name-only -1 -- business knowledge | Select-String '^(business|knowledge)/'
+```
+
+`check-venture` ยังบังคับ 5 อย่างจากไฟล์ และ `interview.md` ที่มีคำถามน้อยกว่า 5 แถวจะตกพร้อมเหตุผลที่ระบุไฟล์
+
+`check-venture` ข้าม venture ที่มี `abandoned.md` ให้ (บรรทัด `SKIP ventures/<slug> abandoned`) — นั่นคือของที่ตั้งใจเก็บไว้ ไม่ใช่ความผิด
 
 ## 5. ติดตรงไหน → คำสั่งปลด
 
