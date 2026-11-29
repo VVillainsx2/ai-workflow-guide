@@ -15,7 +15,7 @@ artifact: notes/fixture.md
 
 ```powershell
 $G = 'C:\fixtures\ai-workflow-guide'
-$B = 'C:\fixtures\cafe-brain'
+$B = 'C:\fixtures\second-brain'
 $S = Join-Path $env:LOCALAPPDATA 'fixture-brain'
 ```
 

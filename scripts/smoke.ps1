@@ -18,7 +18,7 @@ Exit: 0 = all three questions answered with valid citations, 1 = at least one fa
 #>
 [CmdletBinding()]
 param(
-  [string]$Repo = 'C:\dev\cafe-brain',
+  [string]$Repo = 'C:\dev\second-brain',
   [string]$Guide = (Split-Path -Parent $PSScriptRoot),
   [string]$TaskName = 'cafe-weekly',
   [string]$WatchdogTaskName = 'cafe-watchdog'
@@ -29,7 +29,7 @@ $OutputEncoding = [Text.UTF8Encoding]::new($false)
 $PSDefaultParameterValues['*:Encoding'] = 'utf8NoBOM'
 $ErrorActionPreference = 'Stop'
 
-$S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$S = Join-Path $env:LOCALAPPDATA 'second-brain'
 $today = (Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
 $dayDir = Join-Path $S ('smoke\' + $today)
 $report = Join-Path $Repo ('inbox\smoke-' + $today + '.md')

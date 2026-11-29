@@ -21,7 +21,7 @@ Exit: 0 = contract intact, 1 = contract lost flags / claude unreadable / npm che
 #>
 [CmdletBinding()]
 param(
-  [string]$Repo = 'C:\dev\cafe-brain',
+  [string]$Repo = 'C:\dev\second-brain',
   [string]$Package = '@anthropic-ai/claude-code'
 )
 

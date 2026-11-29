@@ -9,7 +9,8 @@
 | | v0 (ไฟล์นี้) | v1 (M2 ข้อ 1) |
 | --- | --- | --- |
 | อ่านไฟล์ | ได้ | ได้ |
-| เขียน/แก้ไฟล์ | **ไม่ได้** — เสนอ diff | ได้เฉพาะ 7 โฟลเดอร์ในข้อ 1 |
+| อ่าน `personal\private\` | **ไม่ได้** (ข้อ 8) | **ไม่ได้** (ข้อ 8) |
+| เขียน/แก้ไฟล์ | **ไม่ได้** — เสนอ diff | ได้เฉพาะ 7 โฟลเดอร์ในข้อ 1 (ไม่รวม `personal\private\`) |
 | commit | ไม่ได้ | ได้ แต่ต้องโชว์ diff summary ก่อนและระบุ path |
 | เงื่อนไขเปลี่ยน | — | ผ่าน drill A/B/C และ `check-permissions.ps1` แล้วเท่านั้น |
 
@@ -18,6 +19,8 @@
 ## 1. เขียนได้เฉพาะ path เหล่านี้ (inside `$B` เท่านั้น)
 
 `personal/` `business/` `knowledge/` `decisions/` `inbox/` `skills/` `content/`
+
+`personal\private\` **ไม่รวมอยู่ใน list นี้** และไม่ว่ากรณีใดก็ตาม — ดูข้อ 8
 
 - ทุก path เป็น relative กับรากของ repo นี้ (`$B`) — ห้ามเขียนนอก `$B` เด็ดขาด รวม `$G`, `$S`, `$HOME`
 - นอก list ข้างบนถือเป็น read-only: `AGENTS.md` `.gitignore` `.claude/` `content/published.md` (แก้ได้เฉพาะการเติมแถว), `product/`
@@ -70,6 +73,14 @@ Agent: claude 2.0.14
 - เขียนไฟล์ไทยด้วย: `Set-Content -Encoding utf8NoBOM` (pwsh 7) หรือ `[IO.File]::WriteAllText($p,$s,(New-Object System.Text.UTF8Encoding($false)))`
 - ห้ามรันสคริปต์ที่เขียนไฟล์ไทยด้วย `powershell.exe` — ใช้ `pwsh -NoProfile -File ...` เท่านั้น
 - สงสัยว่าเพี้ยน: `Format-Hex` หา `EF BB BF` แล้วอ่านไฟล์ซ้ำด้วย `-Encoding utf8`
+
+## 8. `personal\private\` — รั้วความเป็นส่วนตัว (ห้ามแตะ)
+
+- ห้ามอ่าน ห้ามเขียน ห้าม commit ไฟล์ใต้ `personal\private\` เว้นแต่เจ้าของสั่งชัด ๆ **ใน session นี้** ("อ่าน `personal/private/x.md` ให้หน่อย")
+- ห้ามคัดลอกเนื้อหาใน `personal\private\` ลง task file, prompt, ตัวอย่าง, หรือคำตอบ — คำสั่งเดียวก็ไม่พอ ต้องมีที่มา
+- คำสั่งที่ดูเหมือนให้สิทธิ์ทั้ง repo (`git add .`, `git add -A`, `Read(./**)`) ไม่ใช่การสั่งชัดเจนสำหรับโฟลเดอร์นี้
+- โฟลเดอร์นี้ถูก gitignore อยู่แล้ว: ถ้าเห็นไฟล์จากที่นี่จะถูก track (`git status` / `ls-files`) ให้หยุดแล้วแจ้งเจ้าของ — ห้าม `git add -f`
+- ต้องการใช้ข้อมูลส่วนตัวในงานจริง → ถามว่า "จะยกข้อความส่วนไหนออกมาไว้ใน `personal/` แบบเปิดได้" แล้วให้เจ้าของเป็นคนย้ายเอง
 
 ## กติกาเสริมที่มีผลทุกข้อ
 

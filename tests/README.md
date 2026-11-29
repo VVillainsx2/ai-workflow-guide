@@ -35,7 +35,7 @@ belong in git. The only BOM in the tree is the deliberate defect in
 
 | folder | what it is | used for |
 | --- | --- | --- |
-| `fixture-brain\` | a small, *valid* `cafe-brain`: costs table with 3 complete rows, 3 personal files with ≥5 numbered facts, drills A/B/C, a complete competitor report (10 fields + `accessed:` + 3 confidence rows), a decision with a far-future `review_on`, 2 published rows, a 26-line skill, one fresh inbox file, a `tooling-log.md` proving `grillme`, and `.claude\settings.json` with 4 named deny rules | the PASS side of every brain check |
+| `fixture-brain\` | a small, *valid* `second-brain`: costs table with 3 complete rows, 3 personal files with ≥5 numbered facts, drills A/B/C, a complete competitor report (10 fields + `accessed:` + 3 confidence rows), a decision with a far-future `review_on`, 2 published rows, a 26-line skill, one fresh inbox file, a `tooling-log.md` proving `grillme`, and `.claude\settings.json` with 4 named deny rules | the PASS side of every brain check |
 | `fixture-broken\` | the same tree with one defect per check so the cause is unambiguous: a `costs` row with an empty `unit`, `habits.md` with 3 facts, a competitor report with no `hours`, a BOM-encoded `brand-voice.md`, a past `review_on`, an 8-day-old inbox file, a drifted `.claude\skills\cafe-copywriter` copy, and `Write(./**)` in `settings.allow` | the FAIL side of brain checks |
 | `fixture-guide\good\` | one valid stage (`time_h: 2`, `sessions: [60, 60]`, 4 step labels summing correctly, `$G/$B/$S` declared in the first fence) plus a `scripts\check-stub.ps1` that prints `PASS`/`FAIL` | `check-paths` and `check-times` pass |
 | `fixture-guide\bad-times\` | same stage, step labels add up to 20 of 120 minutes | `check-times` fail |
@@ -88,7 +88,7 @@ Signature: `Add-Case <name> <script> <expected exit> <PASS|FAIL> <fixture|$null>
   ```
 
   Then verify with `check-encoding` or by reading the first three bytes.
-- **Never point a case at `C:\dev\cafe-brain`** or any path outside
+- **Never point a case at `C:\dev\second-brain`** or any path outside
   `$PSScriptRoot`. All fixtures and variant paths are resolved from
   `$PSScriptRoot`; temporary work lives under `%TEMP%`.
 - **No network, no git operations in the guide repo.** `check-text` needs git, so

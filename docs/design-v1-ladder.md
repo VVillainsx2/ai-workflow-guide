@@ -94,7 +94,7 @@ ai-workflow-guide/
    └─ PRODUCT-NOTES.md        # ต่อ stage: "ถ้าคนแปลกหน้ามาใช้ ต้องแก้อะไร"
 ```
 
-`cafe-brain/` (repo ของเขา ไม่ใช่ของ guideline) มี `.gitignore` ที่บรรทัดสำคัญ:
+`second-brain/` (repo ของเขา ไม่ใช่ของ guideline) มี `.gitignore` ที่บรรทัดสำคัญ:
 
 ```gitignore
 inbox/weekly-log-*.md     # log ของ automation = ของเครื่องนี้ ไม่ใช่ประวัติของร้าน
@@ -202,7 +202,7 @@ artifact: decisions/*.md
 **ทำอะไร**
 1. `powershell -NoProfile -File scripts\check-machine.ps1 -Stage 1a` — ตรวจเฉพาะของที่ต้องมี **ก่อน** ติดตั้ง: PowerShell, ExecutionPolicy ไม่ใช่ Restricted, `winget`, git ≥2.40, node ≥20, python ≥3.11, พื้นที่ว่าง ≥20 GB. ข้อที่ยังไม่ถึงคิว (claude / pwsh 7 / gh auth / repo path) ถูกพิมพ์เป็น **PENDING และไม่นับ FAIL**
 2. `winget install --id Microsoft.PowerShell -e` → เปิดใหม่ → `pwsh -v` (ต้อง ≥7); `npm i -g @anthropic-ai/claude-code` → `claude --version` → `claude --help > notes\claude-help.txt` (เก็บไว้ใช้ทั้งหลักสูตร — เป็น "สัญญา" ของ flag ที่จะไม่เปลี่ยนตามข่าว)
-3. `cd C:\dev` (สร้างถ้ายังไม่มี) → `gh repo create cafe-brain --private --clone` → `cd cafe-brain`
+3. `cd C:\dev` (สร้างถ้ายังไม่มี) → `gh repo create second-brain --private --clone` → `cd second-brain`
 4. `pwsh -NoProfile -File ..\ai-workflow-guide\scripts\check-machine.ps1 -Stage 1b -Repo .` — ตอนนี้ข้อ claude / pwsh / gh auth / path ไม่มีอักษรไทยหรือช่องว่าง / repo มีจริง **กลายเป็นข้อบังคับ**: FAIL ต้องเป็น 0 (สคริปต์พิมพ์คำสั่งแก้ท้ายตาราง)
 5. วาง 7 โฟลเดอร์ตาม `templates/brain-schema.md`, copy `templates/AGENTS.md` **v0 = อ่านได้ เขียนไม่ได้**, ใส่ `.gitignore` ตาม §4
 6. seed ข้อมูลจริง 3 ไฟล์: `business/menu.md` (เมนู+ราคา+ขนาด), `business/costs.md` (ต้นทุนต่อหน่วย พร้อมคอลัมน์ unit), `business/suppliers.md`
@@ -329,7 +329,7 @@ artifact: decisions/*.md
 
    # b) ผูกครั้งเดียว (junction ไม่ต้อง admin, ไม่ต้อง copy ซ้ำให้เพี้ยน)
    New-Item -ItemType Junction -Path .claude\skills\cafe-copywriter `
-     -Target C:\dev\cafe-brain\skills\cafe-copywriter
+     -Target C:\dev\second-brain\skills\cafe-copywriter
 
    # c) ตรวจว่า link ทำงานจริง (ห้ามถือว่าสำเร็จเพราะไม่มี error)
    Test-Path .claude\skills\cafe-copywriter\SKILL.md   # ต้องได้ True
@@ -369,14 +369,14 @@ artifact: decisions/*.md
    $PSDefaultParameterValues['*:Encoding'] = 'utf8NoBOM'
    $ErrorActionPreference = 'Stop'
 
-   Set-Location C:\dev\cafe-brain
+   Set-Location C:\dev\second-brain
 
    $date  = Get-Date -Format 'yyyy-MM-dd'
    $draft = "inbox/weekly-$date.md"
    $log   = "inbox/weekly-log-$date.md"   # gitignored: เป็นของเครื่องนี้ ไม่ใช่ประวัติของร้าน
 
    # state ทั้งหมดอยู่นอกรีโป: clone ใหม่/checkout ต้องไม่รีเซ็ตตัวนับ
-   $state = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+   $state = Join-Path $env:LOCALAPPDATA 'second-brain'
    New-Item -ItemType Directory -Force $state | Out-Null
 
    $start = Get-Date
@@ -471,12 +471,12 @@ artifact: decisions/*.md
 4. **ลงทะเบียนงานด้วย `Register-ScheduledTask` ไม่ใช่ `schtasks /Create`** — เพราะ `schtasks` ตั้ง `StartWhenAvailable` ไม่ได้ และไม่มีมันแล้ว รอบที่เครื่อง sleep จะหายไปตลอดกาล:
    ```powershell
    $action  = New-ScheduledTaskAction -Execute 'C:\Program Files\PowerShell\7\pwsh.exe' `
-                -Argument '-NoProfile -ExecutionPolicy Bypass -File C:\dev\cafe-brain\scripts\weekly-content.ps1'
+                -Argument '-NoProfile -ExecutionPolicy Bypass -File C:\dev\second-brain\scripts\weekly-content.ps1'
    $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday -At 8:00am
    $set     = New-ScheduledTaskSettingsSet -StartWhenAvailable `
                 -ExecutionTimeLimit (New-TimeSpan -Minutes 20) -MultipleInstances IgnoreNew
    Register-ScheduledTask -TaskName cafe-weekly -Action $action -Trigger $trigger `
-     -Settings $set -Description 'cafe-brain weekly draft' -Force
+     -Settings $set -Description 'second-brain weekly draft' -Force
    ```
    ไม่ต้องส่ง env var ใด ๆ: action ไม่มี `-Trigger` → script ใช้ค่า default `scheduled` (นี่คือจุดที่เวอร์ชันก่อนกลับด้าน)
 5. ความปลอดภัย 3 ชั้น: allowedTools แคบ (ไม่มี git) + AGENTS.md จำกัด path + git ย้อนได้; **ห้าม** `--dangerously-skip-permissions`
@@ -502,7 +502,7 @@ artifact: decisions/*.md
 - commit เกิดจริง: `git log --oneline -1 -- inbox/weekly-<date>.md` แสดง commit จาก automation (ไม่ใช่ `git_sha` ที่อ่านจาก log อย่างเดียว)
 - วินิจฉัยได้: `Get-ScheduledTaskInfo` แสดง `LastTaskResult` = 0 และ `NumberOfMissedRuns` ที่เขาอธิบายได้ (ถ้า > 0 ต้องบอกว่าแก้อย่างไร: เปลี่ยนเวลา / พึ่ง StartWhenAvailable / เปิดเครื่องทิ้งไว้)
 **โบนัส (ไม่นับใน gate):** run ที่เกิดจาก trigger ตามเวลาจริง (ไม่ใช่สั่งยิง) ≥1 ครั้งใน 2 สัปดาห์
-**จุดที่มักติด:** (1) log มีแต่ mojibake/ไฟล์ว่าง → ตัวสคริปต์ถูกเรียกด้วย `powershell.exe` 5.1 หรือ `Get-Content` ไม่มี `-Encoding` → ใช้ `pwsh` และกฎ §5 (2) `claude not found` + exit 1 → `%LOCALAPPDATA%\cafe-brain\claude-path.txt` ค้าง path เก่า (หลังอัปเดต/ย้าย node); ลบไฟล์นั้นแล้วรันมือหนึ่งครั้ง (3) `exit_code: 5` / `git_commit_exit` ไม่ใช่ 0 → อ่านบล็อก `--- git ---` ใน log (hook, `user.name` ว่าง, `index.lock`, merge state) แล้วแก้ที่ git ไม่ใช่ที่ prompt (4) `exit_code: 3` (`draft_exists: False`) → ลด scope เป็น 3 โพสต์ + "ข้อมูลไม่พอให้บอกว่าขาดอะไร" (5) ไม่มี run เลยและไม่มี log → task ไม่เคยเริ่ม: `Get-ScheduledTaskInfo` + ตรวจว่า action ชี้ `pwsh.exe` ตัวจริง
+**จุดที่มักติด:** (1) log มีแต่ mojibake/ไฟล์ว่าง → ตัวสคริปต์ถูกเรียกด้วย `powershell.exe` 5.1 หรือ `Get-Content` ไม่มี `-Encoding` → ใช้ `pwsh` และกฎ §5 (2) `claude not found` + exit 1 → `%LOCALAPPDATA%\second-brain\claude-path.txt` ค้าง path เก่า (หลังอัปเดต/ย้าย node); ลบไฟล์นั้นแล้วรันมือหนึ่งครั้ง (3) `exit_code: 5` / `git_commit_exit` ไม่ใช่ 0 → อ่านบล็อก `--- git ---` ใน log (hook, `user.name` ว่าง, `index.lock`, merge state) แล้วแก้ที่ git ไม่ใช่ที่ prompt (4) `exit_code: 3` (`draft_exists: False`) → ลด scope เป็น 3 โพสต์ + "ข้อมูลไม่พอให้บอกว่าขาดอะไร" (5) ไม่มี run เลยและไม่มี log → task ไม่เคยเริ่ม: `Get-ScheduledTaskInfo` + ตรวจว่า action ชี้ `pwsh.exe` ตัวจริง
 
 ### Stage 7 — `07-recovery-and-upgrades.md` · พังแล้วแก้เองได้ + ไม่ตกข่าว
 **เป้าหมาย:** ซ่อมความเสียหายได้โดยไม่ต้องรอ mentor และมี ritual กันตกข่าวที่ไม่ต้องอ่านข่าว
@@ -514,7 +514,7 @@ artifact: decisions/*.md
 - C context rot (session ยาวแล้วตอบแย่) → `/clear` แล้ว re-brief จาก repo; บทเรียน: repo คือ memory ไม่ใช่ chat
 - D secret หลุด → revoke + rotate ทันที ถือว่า key ตายแล้ว; ถ้าเคย commit ให้ `git filter-repo` แต่ถ้าไม่มั่นใจอย่าเสียเวลา — rotation คือคำตอบ
 - E upgrade ทำพัง → `git tag pre-upgrade-YYYY-MM`, pin version, ถอยกลับ
-- F automation รก → kill switch + revert + แก้ prompt; **อ่าน `%LOCALAPPDATA%\cafe-brain\runs.jsonl` ย้อนหลัง** เพื่อดูว่า run ไหนเริ่มเพี้ยน (ไฟล์นี้รอดจาก `git clean` และจาก clone ใหม่)
+- F automation รก → kill switch + revert + แก้ prompt; **อ่าน `%LOCALAPPDATA%\second-brain\runs.jsonl` ย้อนหลัง** เพื่อดูว่า run ไหนเริ่มเพี้ยน (ไฟล์นี้รอดจาก `git clean` และจาก clone ใหม่)
 - **G ภาษาไทยเพี้ยน (drill ที่หลักสูตรนี้ต้องมี เพราะเนื้อหาทั้งหมดเป็นไทย):** สร้างไฟล์ทดสอบด้วย 5.1 `powershell.exe -Command "Get-Content x.md | Out-File y.md"` (หรือเซฟจาก editor เป็น ANSI) → เปิดดู → เห็น mojibake → วินิจฉัยด้วย `Format-Hex` (หา BOM `EF BB BF`) และ `[IO.File]::ReadAllBytes` → แก้ด้วย `Set-Content -Encoding utf8NoBOM` + เรียก `pwsh` แทน. บทเรียน: อาการ "ภาษาเพี้ยน" มี 3 สาเหตุ (อ่านผิด encoding / เขียนมี BOM / console decode ผิด) และแก้คนละที่
 
 **ritual 3 ชั้น (ไม่มีการอ่านข่าว)**
@@ -686,10 +686,10 @@ S7 G (Thai encoding) ───────────────────�
 | stage | Windows | macOS |
 | --- | --- | --- |
 | 1 ติดตั้ง | `winget install Microsoft.PowerShell`, `npm i -g @anthropic-ai/claude-code` | `brew install git gh node python pwsh`, `npm i -g @anthropic-ai/claude-code` (ไม่มี ExecutionPolicy) |
-| 1 path | `C:\dev\cafe-brain` | `~/dev/cafe-brain` (เลี่ยงช่องว่างเช่นกัน) |
+| 1 path | `C:\dev\second-brain` | `~/dev/second-brain` (เลี่ยงช่องว่างเช่นกัน) |
 | 2 encoding | PS 5.1 default = CP874 → ต้อง UTF-8 everywhere | locale ปกติเป็น UTF-8 อยู่แล้ว; ปัญหานี้เบากว่ามาก |
 | 5 skill link | `New-Item -ItemType Junction` (ต้องสร้าง parent ก่อน) | `mkdir -p .claude/skills && ln -s ../../skills/<name> .claude/skills/<name>` |
-| 6 state | `$env:LOCALAPPDATA\cafe-brain\` | `~/Library/Application Support/cafe-brain/` |
+| 6 state | `$env:LOCALAPPDATA\second-brain\` | `~/Library/Application Support/second-brain/` |
 | 6 automation | `Register-ScheduledTask` + `StartWhenAvailable` | `launchd` plist หรือ GitHub Actions `schedule:` (แนะนำ Actions ถ้าอยากเหมือนกันทั้ง 2 เครื่อง) |
 | 6 kill switch | `Unregister-ScheduledTask -TaskName cafe-weekly -Confirm:$false` | `launchctl unload ~/Library/LaunchAgents/com.cafe.weekly.plist` |
 | 7 restore | `git restore <path>` | เหมือนกัน |

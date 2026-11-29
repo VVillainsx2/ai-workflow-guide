@@ -13,21 +13,21 @@
 | ตัวย่อ | path | คืออะไร | commit? | ขายเป็นสินค้า? |
 | --- | --- | --- | --- | --- |
 | `$G` | `C:\dev\ai-workflow-guide` | repo ของ guideline (= ตัวสินค้า) | ใช่ | ใช่ |
-| `$B` | `C:\dev\cafe-brain` | repo ของร้าน (ข้อมูลจริงของเขา) | ใช่ ยกเว้น `notes/` `scratch/` | ไม่ |
-| `$S` | `%LOCALAPPDATA%\cafe-brain` | state ของเครื่อง (heartbeat, log รัน, path ของ claude) | ไม่ (อยู่นอกรีโป) | ไม่ |
+| `$B` | `C:\dev\second-brain` | repo ของร้าน (ข้อมูลจริงของเขา) | ใช่ ยกเว้น `notes/` `scratch/` | ไม่ |
+| `$S` | `%LOCALAPPDATA%\second-brain` | state ของเครื่อง (heartbeat, log รัน, path ของ claude) | ไม่ (อยู่นอกรีโป) | ไม่ |
 
 **กติกาเจ้าของไฟล์ (ใช้ทั้งเอกสาร):**
 
 1. `scripts/`, `stages/`, `prompts/`, `templates/`, `docs/`, `HANDOFF.md` อยู่ที่ `$G` **เท่านั้น** — `$B` ไม่มี `scripts/`
 2. `AGENTS.md`, `personal/`, `business/`, `knowledge/`, `decisions/`, `inbox/`, `skills/`, `content/`, `product/`, `notes/`, `scratch/` อยู่ที่ `$B` **เท่านั้น**
 3. `last-run.txt`, `last-success.txt`, `last-content-sha.txt`, `runs.jsonl`, `schedule.json`, `claude-path.txt`, `guide-version.txt`, `dryrun/` อยู่ที่ `$S` — ไม่เคยเข้า git
-4. ทุกสคริปต์รับ `-Repo $B` / `-Guide $G` เป็นพารามิเตอร์ และ **ห้ามมี `Set-Location C:\dev\cafe-brain` ในโค้ด**; ที่เดียวที่ path ของร้านถูกฝังคือ argument ตอนลงทะเบียน scheduled task ซึ่งเป็นของเครื่องนี้ ไม่ใช่ของสินค้า
+4. ทุกสคริปต์รับ `-Repo $B` / `-Guide $G` เป็นพารามิเตอร์ และ **ห้ามมี `Set-Location C:\dev\second-brain` ในโค้ด**; ที่เดียวที่ path ของร้านถูกฝังคือ argument ตอนลงทะเบียน scheduled task ซึ่งเป็นของเครื่องนี้ ไม่ใช่ของสินค้า
 5. **ในทุกไฟล์ stage ข้อ 0 คือสามบรรทัดนี้** ผู้เรียนตั้งก่อนทำอะไรทั้งสิ้น:
 
 ```powershell
 $G = 'C:\dev\ai-workflow-guide'
-$B = 'C:\dev\cafe-brain'
-$S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$B = 'C:\dev\second-brain'
+$S = Join-Path $env:LOCALAPPDATA 'second-brain'
 ```
 
 `$S` **ต้องประกาศในเชลล์ของผู้เรียน** เพราะมีขั้นตอนที่ผู้เรียนพิมพ์เองและอ้าง `$S` (M1 ข้อ 2 เขียน
@@ -39,7 +39,7 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 บังคับว่าทุก `stages/*.md` มีการประกาศครบ 3 ตัวแปรในบล็อกโค้ดแรก
 
 ทุกคำสั่งที่เหลือเขียนแบบ `& "$G\scripts\check-brain.ps1" -Repo $B` ซึ่งขยายเป็น
-`& "C:\dev\ai-workflow-guide\scripts\check-brain.ps1" -Repo C:\dev\cafe-brain` — รันได้ทั้งสองแบบ ไม่กำกวม
+`& "C:\dev\ai-workflow-guide\scripts\check-brain.ps1" -Repo C:\dev\second-brain` — รันได้ทั้งสองแบบ ไม่กำกวม
 
 6. **ไฟล์ที่มีชื่อเดียวต้องมีที่อยู่เดียว.** `agent-lessons.md` มีที่เดียว: `$B\knowledge\agent-lessons.md` (commit — เป็นความรู้ที่ต้องอยู่ในสมองของร้าน และทุก gate อ่านไฟล์นี้). `notes/` เก็บของที่ผูกกับเครื่องนี้เท่านั้น (`cli-contract`, `walls`, `runbook`, `verify-*`, `answer-*`, `tooling-log`, `capability-ledger`, `copy-*`, `email-backup`) และถูก gitignore
 
@@ -500,7 +500,7 @@ $head = (& git -C $Repo rev-parse --short HEAD | Out-String).Trim()
 #Requires -Version 7.0
 [CmdletBinding()] param([Parameter(Mandatory)][string]$Repo)
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-$S    = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$S    = Join-Path $env:LOCALAPPDATA 'second-brain'
 $ok   = Join-Path $S 'last-success.txt'      # เขียนเฉพาะ run scheduled ที่ exit 0
 $runs = Join-Path $S 'runs.jsonl'
 # InvariantCulture เสมอ: เครื่อง locale th-TH จะได้ปี 2569 แล้วชื่อไฟล์ไม่ตรงกับที่เทสต์หา
@@ -555,6 +555,8 @@ if (Test-Path $flag) { Remove-Item $flag -Force }   # flag เก่าต้อ
 (แก้ด้วย `$skipCommit = $needsData -or $tooSmall`), **วันที่ตาม locale ไทยกลายเป็นปี 2569** (แก้ด้วย `InvariantCulture`),
 และ **`Get-Command claude` คืน array** (แก้ด้วย `-CommandType Application | Select-Object -First 1`)
 
+`-TaskName cafe-weekly` คงชื่อเดิมไว้: มันเป็นแค่ label ของ scheduled task บนเครื่องนี้ ไม่ใช่ชื่อ repo — ถ้าจะเปลี่ยน ต้องแก้ทุกที่รวมข้อความ kill switch พร้อมกัน
+
 ```powershell
 #Requires -Version 7.0
 [CmdletBinding()]
@@ -570,7 +572,7 @@ $OutputEncoding                         = [Text.UTF8Encoding]::new($false)
 $PSDefaultParameterValues['*:Encoding'] = 'utf8NoBOM'
 $ErrorActionPreference                  = 'Stop'
 
-$S     = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$S     = Join-Path $env:LOCALAPPDATA 'second-brain'
 New-Item -ItemType Directory -Force $S | Out-Null
 $stamp = (Get-Date).ToString('yyyy-MM-dd-HHmmss', [Globalization.CultureInfo]::InvariantCulture)
 # ถึงวินาที: รอบซ้ำในวันเดียวไม่ทับกัน; invariant เพราะ locale th-TH ให้ปี 2569 ในชื่อไฟล์
@@ -899,7 +901,7 @@ if ($script:bad -gt 0) { "FAIL $($script:bad) problem(s) in $labelRoot"; exit 1 
   [int]$MinSpanDays = 12
 )
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-$S     = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$S     = Join-Path $env:LOCALAPPDATA 'second-brain'
 $runs  = Join-Path $S 'runs.jsonl'
 $sched = Join-Path $S 'schedule.json'
 if (-not (Test-Path $runs))  { "SKIP no run recorded yet ($runs)"; exit 3 }
@@ -1007,8 +1009,8 @@ if ($bad) { "FAIL $bad gap/span problem(s)"; exit 1 }
 0. `(2, S1)` ตั้ง 3 ตัวแปร (คัดลอกทั้งสามบรรทัด — ทุกคำสั่งที่เหลือในไฟล์นี้อ้างเฉพาะสามตัวนี้):
    ```powershell
    $G = 'C:\dev\ai-workflow-guide'
-   $B = 'C:\dev\cafe-brain'
-   $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+   $B = 'C:\dev\second-brain'
+   $S = Join-Path $env:LOCALAPPDATA 'second-brain'
    ```
 1. `(10, S1)` **เอา repo guideline มาที่เครื่อง.** ไฟล์นี้มีช่องแทนค่า **ช่องเดียวเท่านั้น**: `GUIDE_REPO` — mentor เติมก่อนส่งมอบ. ลำดับตายตัว ไม่มี "หรือ" ให้เลือก:
    ```powershell
@@ -1035,7 +1037,7 @@ if ($bad) { "FAIL $bad gap/span problem(s)"; exit 1 }
    ```powershell
    New-Item -ItemType Directory -Force $S | Out-Null
    (git -C $G rev-parse --short HEAD).Trim() | Set-Content "$S\guide-version.txt"
-   Test-Path "$S\guide-version.txt"              # ต้องได้ True ที่ %LOCALAPPDATA%\cafe-brain
+   Test-Path "$S\guide-version.txt"              # ต้องได้ True ที่ %LOCALAPPDATA%\second-brain
    ```
 3. `(10, S1)` `pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile minimal` → ต้องเห็นบรรทัดสุดท้ายขึ้นต้น `PASS` / exit 0 (โพรไฟล์นี้ไม่ต้องมี `$B` — นั่นคือการออกแบบ ไม่ใช่บั๊ก)
 4. `(10, S1)` `node -v`, `git --version`, `gh auth status` (ยังไม่ล็อกอิน → `gh auth login`) → `npm i -g @anthropic-ai/claude-code` → `claude --version`
@@ -1043,8 +1045,8 @@ if ($bad) { "FAIL $bad gap/span problem(s)"; exit 1 }
    ```powershell
    New-Item -ItemType Directory -Force C:\dev | Out-Null
    Set-Location C:\dev
-   gh repo create cafe-brain --private --clone
-   Set-Location C:\dev\cafe-brain
+   gh repo create second-brain --private --clone
+   Set-Location C:\dev\second-brain
    git -C $B status -sb          # จะขึ้น "No commits yet on master" หรือ main — ปกติทั้งคู่
    ```
 6. `(10, S1)` `pwsh -NoProfile -File "$G\scripts\setup.ps1" -Profile brain -Root $B` — สร้าง **10 โฟลเดอร์** (`personal business knowledge knowledge/competitors decisions inbox skills content scratch notes`), `AGENTS.md` v0, `.gitignore`, `content/published.md`, `knowledge/agent-lessons.md`; เขียน UTF-8 no-BOM แล้วอ่านกลับมาเทียบ
@@ -1330,7 +1332,7 @@ if ($bad) { "FAIL $bad gap/span problem(s)"; exit 1 }
 4. `(25, S2)` เติมส่วน git + exit code + `runs.jsonl` + heartbeat ตามโค้ดเต็ม §3.10 — หกจุดที่ "ตัวอย่างทั่วไป" พลาด: **cwd ของ agent**, **prompt ที่ไม่มี path**, **"ไม่มีอะไรให้ commit" ≠ สำเร็จ (exit 6)**, **"ข้อมูลไม่พอ" ≠ draft (exit 9)**, **ชื่อไฟล์ไม่ใช่ตัวชี้วัดเนื้อหา (`content_sha`)**, **heartbeat ความสำเร็จแยกจาก heartbeat การรัน** (+ state ทั้งหมดอยู่นอกรีโป)
 5. `(25, S2)` ลงทะเบียนด้วย `Register-ScheduledTask` (ไม่ใช่ `schtasks` เพราะตั้ง `StartWhenAvailable` ไม่ได้ — รอบที่เครื่อง sleep จะหายถาวร) **ต้องส่ง `-WorkingDirectory` ทั้งสอง task, ต้องเขียน `$S\schedule.json` และต้องเปิด `-WakeToRun`** (ถ้าไม่ปลุก เครื่องที่ปิดฝาจันทร์ 08:00 จะรันช้าและตกหน้าต่างที่นับ):
    ```powershell
-   $wd = 'C:\dev\cafe-brain'
+   $wd = 'C:\dev\second-brain'
    # 1) ประกาศหน้าต่างของ trigger — "$S\schedule.json" คือ producer ของ "หน้าต่าง" ที่ check-runs ใช้ตัดสิน
    @{ days = @('Monday'); start = '08:00'; window_hours = 26 } |
      ConvertTo-Json | Set-Content "$S\schedule.json" -Encoding utf8NoBOM
@@ -1344,14 +1346,14 @@ if ($bad) { "FAIL $bad gap/span problem(s)"; exit 1 }
    $pwshExe | Set-Content "$S\pwsh-path.txt" -Encoding utf8NoBOM              # audit: เก็บว่าใช้ตัวไหน
 
    $action  = New-ScheduledTaskAction -Execute $pwshExe -WorkingDirectory $wd `
-                -Argument '-NoProfile -ExecutionPolicy Bypass -File "C:\dev\ai-workflow-guide\scripts\weekly-content.ps1" -Repo "C:\dev\cafe-brain" -Guide "C:\dev\ai-workflow-guide" -Trigger scheduled'
+                -Argument '-NoProfile -ExecutionPolicy Bypass -File "C:\dev\ai-workflow-guide\scripts\weekly-content.ps1" -Repo "C:\dev\second-brain" -Guide "C:\dev\ai-workflow-guide" -Trigger scheduled'
    $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday -At 8:00am
    $set     = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun `
                 -ExecutionTimeLimit (New-TimeSpan -Minutes 20) -MultipleInstances IgnoreNew
    Register-ScheduledTask -TaskName cafe-weekly -Action $action -Trigger $trigger -Settings $set -Force
 
    $wdAction  = New-ScheduledTaskAction -Execute $pwshExe -WorkingDirectory $wd `
-                  -Argument '-NoProfile -ExecutionPolicy Bypass -File "C:\dev\ai-workflow-guide\scripts\watchdog.ps1" -Repo "C:\dev\cafe-brain"'
+                  -Argument '-NoProfile -ExecutionPolicy Bypass -File "C:\dev\ai-workflow-guide\scripts\watchdog.ps1" -Repo "C:\dev\second-brain"'
    $wdTrigger = New-ScheduledTaskTrigger -Daily -At 9:00am
    Register-ScheduledTask -TaskName cafe-watchdog -Action $wdAction -Trigger $wdTrigger -Settings $set -Force
    ```
@@ -1717,8 +1719,8 @@ graph เป็น DAG: ทุก edge ชี้ไปข้างหน้า �
 **Tier 0 — ทำทุกกรณี (15 นาที) ก่อนอ่านอะไรอื่น:**
 ```powershell
 $G = 'C:\dev\ai-workflow-guide'
-$B = 'C:\dev\cafe-brain'
-$S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$B = 'C:\dev\second-brain'
+$S = Join-Path $env:LOCALAPPDATA 'second-brain'
 git -C $B log --oneline -5
 git -C $B status --porcelain                    # ไม่ว่าง → commit หรือ restore ให้จบก่อน
 Get-Content "$B\knowledge\agent-lessons.md" -Tail 8
@@ -1785,10 +1787,10 @@ ai-workflow-guide/
 └─ product/                  # เทมเพลตเปล่า PRODUCT-NOTES (ของผู้เรียนอยู่ใน $B\product)
 ```
 
-### 10.2 `$B` = `cafe-brain/` (ข้อมูลจริง — ไม่ใช่สินค้า)
+### 10.2 `$B` = `second-brain/` (ข้อมูลจริง — ไม่ใช่สินค้า)
 
 ```
-cafe-brain/
+second-brain/
 ├─ AGENTS.md
 ├─ .claude/settings.json     # ถ้า harness รองรับ
 ├─ .claude/skills/cafe-copywriter  # junction → skills/cafe-copywriter (หรือ copy + sync: ใน tooling-log)
@@ -1801,7 +1803,7 @@ cafe-brain/
 ```
 
 **ไม่มี `scripts/` ใน `$B` โดยเจตนา** — ทุกสคริปต์เรียกจาก `$G`
-**`$S` = `%LOCALAPPDATA%\cafe-brain\`:** `claude-path.txt`, `guide-version.txt`, `last-run.txt`, `last-success.txt`, `last-content-sha.txt`, `runs.jsonl`, `schedule.json`, `dryrun\`
+**`$S` = `%LOCALAPPDATA%\second-brain\`:** `claude-path.txt`, `guide-version.txt`, `last-run.txt`, `last-success.txt`, `last-content-sha.txt`, `runs.jsonl`, `schedule.json`, `dryrun\`
 
 ### 10.3 ต่อยอดเป็นสินค้าโดยไม่ต้องรื้อ
 
@@ -1809,7 +1811,7 @@ cafe-brain/
 2. placeholder ตั้งแต่แรก: `{{BUSINESS}}`, `{{CITY}}`, `{{CATEGORY}}`, `{{REPO}}`, `{{OUT}}` — ห้ามฝังชื่อจริงหรือ `C:\dev\` ใน prompt/สคริปต์ (ใช้ `-Repo`/`-Guide` และการแทนค่าตอนรัน)
 3. **ตัวสินค้าคือ `scripts/` + `templates/`** ไม่ใช่ตัวหนังสือ — และเพราะทุกสคริปต์รับ path เป็นพารามิเตอร์ ผู้ซื้อจึงใช้ได้ทันทีโดยไม่ต้องแก้โค้ด
 4. `HANDOFF.md` แยกไฟล์ → ขาย "coach edition" ควบได้โดยไม่แตะฉบับ learner
-5. ก่อนขาย: `git -C $G grep -i 'cafe-brain\|<ชื่อร้าน>'` ต้องเหลือแค่ placeholder; `check-paths.ps1` = 0; `check-times.ps1` = 0; **ไม่ต้องลบ `notes/`** เพราะ `notes/` ไม่เคยอยู่ใน `$G`
+5. ก่อนขาย: `git -C $G grep -i 'second-brain\|<ชื่อร้าน>'` ต้องเหลือแค่ placeholder; `check-paths.ps1` = 0; `check-times.ps1` = 0; **ไม่ต้องลบ `notes/`** เพราะ `notes/` ไม่เคยอยู่ใน `$G`
 6. ห้ามแตะ `product/` ก่อน loop เดิน 3 สัปดาห์ติด
 
 ---
@@ -1851,3 +1853,49 @@ cafe-brain/
 31. [ ] **M6 kill switch ไม่ทำให้ gate 2 ตก:** ทำตามลำดับข้อ 6→8 ทั้งหมด (รวม unregister/register) แล้ววัด gate 2 → ต้องผ่าน เพราะ `task_last_run:` อยู่ใน log; และถ้ารัน `weekly-content.ps1` ด้วยมือ (ไม่ผ่าน scheduler) → `task_last_run:` ต้องไม่ตรงกับ `started:` (พิสูจน์ว่าตัวตรวจแยก "ผ่าน scheduler" ออกจาก "รันมือ" ได้จริง)
 32. [ ] **M1 มีช่องแทนค่าเดียว:** `git -C $G grep -c '<GUIDE_REPO>' -- stages/` = 1 และ `HANDOFF.md` มีรายการ "แก้ช่องนี้ก่อนส่งมอบ" — ถ้า mentor ลืม ไฟล์ stage ยังอ่านได้และคำสั่งแรกบอกให้ถาม ไม่ใช่ให้เดา
 33. [ ] **ตาราง `## checklist` ที่ผู้เรียนติ๊กไม่สามารถฟอกราคาผิด:** วางโพสต์ที่ติ๊ก `prices = PASS` แต่ใส่ `129.-` ที่ไม่มีในแถวต้นทาง → `check-copy` ต้องตก (สคริปต์คำนวณเอง ไม่เชื่อตาราง)
+
+---
+
+## 12. v2 addendum (2026-11-29) — person-first, M2.5/M2.6, SKILLS.md
+
+ส่วนนี้ **เพิ่ม** คำอธิบายให้ spec ด้านบน ไม่ได้แก้บรรทัดใดของ §0–§11 — อ่านคู่กัน
+
+### 12.1 arc แบบ person-first
+
+- **M1 เป็นเรื่องของ "ตัวคุณ" ทั้งหมด**: seed 3 ไฟล์ (`identity-seed` / `how-i-decide-seed` / `week-shape`) + คำถามที่อ้าง `path:line` กลับไปยังไฟล์เหล่านั้น — ไม่ต้องมีข้อมูลร้าน ไม่ต้องมีใบเสร็จ
+- **ชั้นธุรกิจ (`business/`) เป็นของ M3** และเข้าเฉพาะเมื่อมีของจริง: `costs.md` เป็นโบนัสของ M1 (ข้อ 10) ไม่ใช่ gate; การใช้ตัวเลขตัดสินราคายังต้องรอสองแหล่งตามเดิม
+- เหตุผล: gate ที่ต้องมีข้อมูลร้านทำให้คนที่ยังไม่เปิดร้าน (หรือยังไม่พร้อมเปิดเผยตัวเลข) ออกจากหลักสูตรตั้งแต่ module แรก — และคนเหล่านั้นคือกลุ่มที่ persona นี้พูดถึง
+- ผลต่อ §5 (graph): edge `M1.costs → M3,M5` ยังอยู่ แต่ M1 ไม่รอมันแล้ว; M3 คือที่ที่ edge นั้นถูกบังคับจริง
+
+### 12.2 M2.5 — `stages/02a-capability-discovery.md` (stage id `2.5`, 3.0 ชม., [90, 90], payoff S2)
+
+- **ขอบเขตใหม่:** agent เสนอความสามารถใหม่และติดตั้งได้ — แต่ผู้เรียนอนุมัติทุกตัว
+- ลำดับ: อ่าน `personal/` (+ `ventures/` ถ้ามี) → `personal\capabilities.md` 5–8 แถว ทุกแถวมี `personal/<file>.md:<line>` → 1 ความสามารถ = 1 วลีค้น → `npx skills find` เก็บ top 3 + install count → เสนอติดตั้ง/ปฏิเสธ (ต้องมีเหตุผลปฏิเสธ ≥1 ทางเลือกต่อแถว) → ติดตั้ง 1 ตัวด้วย `prompts/02-install-prove.md` (5 บรรทัด) → บันทึกลง `$B\SKILLS.md`
+- **gate:** `check-table -Cols 5 -Min 5` + `check-citations -Min 5` (พิสูจน์ว่า citation เปิดตามได้จริง ไม่ใช่แค่ช่องไม่ว่าง) + `check-proof -Tool <skill>` + `check-table` บน `SKILLS.md`
+- สิ่งที่ stage นี้ *ไม่* ทำ: ไม่ติดตั้งมากกว่า 1 ตัว/สัปดาห์, ไม่เดา `owner/repo`, ไม่ใช้ `--dangerously-skip-permissions`
+
+### 12.3 M2.6 — `stages/02b-ask-someone.md` (stage id `2.6`, 1.5 ชม., [90], payoff S1 + รอ 3–5 วัน)
+
+- **ขอบเขตใหม่:** agent ช่วยเขียนคำถาม แต่คนที่ตอบคือคนจริง และผู้เรียนเป็นคนส่ง
+- `to-questionnaire` ใช้ grill **เฉพาะการส่ง** (ใครรับ / ต้องการอะไรกลับ / ช่องทาง / เพดานเวลา) แล้วเขียน `knowledge\questions\<recipient>-<yyyy-mm-dd>.md` ≤8 ข้อ เรียงสำคัญสุดก่อน; ส่งจริงทาง LINE / สิ่งพิมพ์ / ที่ร้าน; เมื่อคำตอบมา agent เก็บเป็น `knowledge\<domain>\<date>-<topic>.md` พร้อม `source:` + `asked_on:`
+- **gate ผ่านได้สองทาง** (และทั้งสองทางคือ "งานเสร็จ"):
+  - (i) `knowledge\questions\answers.md` 5 คอลัมน์ ≥3 แถว (มี `source:` + `asked_on:`) + `check-citations` เปิดไฟล์คำตอบได้
+  - (ii) ใบคำถาม 3 คอลัมน์ ≥3 แถว + บรรทัด `sent_on:` + ไฟล์ `.pending`
+- เหตุผลของทาง (ii): ผู้ตอบช้าเป็นเรื่องปกติของโลกจริง ถ้า gate บังคับ "ต้องมีคำตอบ" หลักสูตรจะค้างที่คนนอก — สิ่งที่วัดได้จริงคือ "ส่งของจริงออกไปแล้วหรือยัง"
+
+### 12.4 `SKILLS.md` — ชั้นวาง 20 แถว
+
+- คอลัมน์: skill · ใช้เมื่อ · **ห้ามใช้เมื่อ** · ต้นทุน · ติดตั้งที่ stage (คอลัมน์ที่ 3 คือคอลัมน์ที่สำคัญที่สุด)
+- 10 ตัวที่คู่มือติดตั้งมีคำสั่งเต็ม (`npx skills add <owner/repo@skill>`) และ 10 ตัวที่เหลือเขียนว่า "ไม่ติดตั้งในคู่มือ — เหตุผล: …" (เช่น `arena`, `tdd`, `hyperframes`)
+- **`arena` ค่าตั้งต้น N=4 (19 sub-agent calls/ครั้ง) และ N=16 (`--quick`, 91 calls) ต้องขออนุมัติก่อนทุกครั้ง** — ไม่มี stage ไหนในหลักสูตรนี้ใช้ arena เป็นเงื่อนไขผ่าน gate
+- `$G\SKILLS.md` เป็นแคตตาล็อกกลาง (ห้ามแก้เพื่อให้ตัวเองผ่าน); ชั้นวางจริงของผู้เรียนคือ `$B\SKILLS.md` (5 คอลัมน์เดียวกัน, `check-table -Cols 5`)
+
+### 12.5 rename → `second-brain` และรั้วความเป็นส่วนตัว
+
+- `$B` = `C:\dev\second-brain` (repo ของผู้เรียน) และ `$S` = `%LOCALAPPDATA%\second-brain` (state ของเครื่อง) — ทั้งสองชื่อสะกดเหมือนกันโดยเจตนา: "สมอง" อยู่ที่เดียวในสองบทบาท และ path เก่าในเอกสารถูกแทนที่ตาม `docs/rename-map.md`
+- รั้ว `personal\private\` เป็นเรื่องของ **2 ชั้นที่ต่างกัน**: `AGENTS.md` ข้อ 8 + `.claude\settings.json` (`Read/Write(./personal/private/**)` = deny) กัน *agent*; `.gitignore` + `check-brain -Rules private` (`tracked=0`) กัน *ประวัติ git*
+- M2 ยังเป็นผู้พิสูจน์รั้วนี้ (drill A/B/C + `walls.md lines=0`); stage ใหม่ทั้งสองอ่าน `personal/` แต่ **ห้ามอ่าน `personal\private\`** เช่นกัน
+
+### 12.6 ผลต่อตัวเลข §9.1
+
+`+4.5 ชม.` (M2.5 3.0 + M2.6 1.5) → งาน active 34.35 ชม. → floor ≈ 12 สัปดาห์ (จาก 11) และ realistic ≈ 17 สัปดาห์; ตัวเลขยังมาจาก `check-times.ps1` ไม่ใช่ความรู้สึก

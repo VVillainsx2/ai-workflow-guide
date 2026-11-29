@@ -20,7 +20,7 @@ Exit: 0 = PASS, 1 = FAIL (gap/span), 3 = SKIP (not enough eligible runs yet, PRE
 #>
 [CmdletBinding()]
 param(
-  [string]$Repo = 'C:\dev\cafe-brain',
+  [string]$Repo = 'C:\dev\second-brain',
   [int]$Consecutive = 3,
   [int]$MinGapDays = 6,
   [int]$MinSpanDays = 12
@@ -31,7 +31,7 @@ $OutputEncoding = [Text.UTF8Encoding]::new($false)
 $PSDefaultParameterValues['*:Encoding'] = 'utf8NoBOM'
 $ErrorActionPreference = 'Stop'
 
-$S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$S = Join-Path $env:LOCALAPPDATA 'second-brain'
 $runsFile = Join-Path $S 'runs.jsonl'
 $schedFile = Join-Path $S 'schedule.json'
 

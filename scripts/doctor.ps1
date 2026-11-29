@@ -14,7 +14,7 @@ Final line: PASS doctor next=<stage> | FAIL doctor <reason>
 #>
 [CmdletBinding()]
 param(
-    [string]$Repo = 'C:\dev\cafe-brain',
+    [string]$Repo = 'C:\dev\second-brain',
     [string]$Guide = (Split-Path -Parent $PSScriptRoot)
 )
 
@@ -24,7 +24,7 @@ $PSDefaultParameterValues['*:Encoding'] = 'utf8NoBOM'
 $ErrorActionPreference = 'Stop'
 
 try { $Guide = (Resolve-Path -LiteralPath $Guide).Path } catch { }
-$State = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$State = Join-Path $env:LOCALAPPDATA 'second-brain'
 $script:rows = [System.Collections.Generic.List[object]]::new()
 
 # One row per stage: Root picks the path root, Need is the artefact count that must exist.
@@ -96,13 +96,14 @@ foreach ($file in $stageFiles) {
     $text = [IO.File]::ReadAllText($file.FullName, [Text.UTF8Encoding]::new($false))
     $front = [regex]::Match($text, '(?s)\A---\r?\n(?<fm>.*?)\r?\n---')
     if (-not $front.Success) { continue }
-    $num = [regex]::Match($front.Groups['fm'].Value, '(?m)^stage:\s*(?<n>\d+)')
+    $num = [regex]::Match($front.Groups['fm'].Value, '(?m)^stage:\s*(?<n>\d+(?:\.\d+)?)')
     $title = [regex]::Match($front.Groups['fm'].Value, '(?m)^title:\s*(?<t>.+)$')
     if ($num.Success) {
-        $n = [int]$num.Groups['n'].Value
-        if ($n -ge 1) {
-            $titles[$n] = @{
-                Title = $(if ($title.Success) { $title.Groups['t'].Value.Trim() } else { "stage $n" })
+        # stage ids may be decimal (2.5, 2.6); the probe table uses the same string keys
+        $key = $num.Groups['n'].Value
+        if ([double]$key -ge 1) {
+            $titles[$key] = @{
+                Title = $(if ($title.Success) { $title.Groups['t'].Value.Trim() } else { "stage $key" })
                 File  = $file.Name
             }
         }
@@ -116,7 +117,7 @@ foreach ($probe in $stageProbes) {
         $full = Join-Path $root $rel
         if (Test-Path -Path $full) { $found++ }
     }
-    $meta = $titles[$probe.Stage]
+    $meta = $titles[([string]$probe.Stage)]
     $script:rows.Add([pscustomobject]@{
             Label = ("stage {0}" -f $probe.Stage)
             Line  = ("artefacts {0}/{1}" -f $found, $probe.Paths.Count)

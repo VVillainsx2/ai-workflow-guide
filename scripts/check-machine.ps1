@@ -6,7 +6,7 @@
 param(
     [ValidateSet('minimal', 'full')]
     [string]$Profile = 'minimal',
-    [string]$Repo = 'C:\dev\cafe-brain',
+    [string]$Repo = 'C:\dev\second-brain',
     [string]$Guide = (Split-Path -Parent $PSScriptRoot)
 )
 
@@ -161,8 +161,8 @@ if ($Profile -eq 'full') {
         @{ Ok = ($r.Code -eq 0); Detail = $(if ($r.Code -eq 0) { 'HEAD ' + $r.Output.Substring(0, [Math]::Min(7, $r.Output.Length)) } else { 'no commit yet' }) }
     }
 
-    Test-Check -Name 'guide-version sha' -Fix ('(git -C "' + $Guide + '" rev-parse --short HEAD).Trim() | Set-Content (Join-Path $env:LOCALAPPDATA "cafe-brain\guide-version.txt")') -Body {
-        $stateDir = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+    Test-Check -Name 'guide-version sha' -Fix ('(git -C "' + $Guide + '" rev-parse --short HEAD).Trim() | Set-Content (Join-Path $env:LOCALAPPDATA "second-brain\guide-version.txt")') -Body {
+        $stateDir = Join-Path $env:LOCALAPPDATA 'second-brain'
         $file = Join-Path $stateDir 'guide-version.txt'
         if (-not (Test-Path -LiteralPath $file)) { return @{ Ok = $false; Detail = "missing $file" } }
         $sha = ([IO.File]::ReadAllText($file)).Trim()
