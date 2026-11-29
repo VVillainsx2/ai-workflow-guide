@@ -18,16 +18,16 @@ $S = Join-Path $env:LOCALAPPDATA 'second-brain'
 | # | เมื่อไร | คำสั่ง |
 | --- | --- | --- |
 | 1 | ข้อ 3 — ด่านแรกหลังได้ repo | `pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile minimal` |
-| 2 | ข้อ 6 — สร้างโครงสมอง 10 โฟลเดอร์ | `& "$G\scripts\setup.ps1" -Profile brain -Root $B` |
-| 3 | gate ข้อ 2 — costs ครบ 12 แถว | `& "$G\scripts\check-brain.ps1" -Repo $B -Rules costs` |
-| 4 | ข้อ 13 / gate ข้อ 3 — คำตอบอ้างบรรทัดจริง | `& "$G\scripts\check-citations.ps1" -Repo $B -Answer notes\answer-M1.md -Min 4 -RequireNumber` |
-| 5 | ข้อ 15 — commit แรก (ระบุ path ห้าม `-A`) | `git -C $B add business/costs.md knowledge/agent-lessons.md` |
+| 2 | ข้อ 6 — สร้างโครงสมอง 10 โฟลเดอร์ + `personal\private\` | `& "$G\scripts\setup.ps1" -Profile brain -Root $B` |
+| 3 | ข้อ 8 / gate — seed 3 ไฟล์ผ่านด่านนับข้อ | `& "$G\scripts\check-brain.ps1" -Repo $B -Rules personal` |
+| 4 | ข้อ 13 / gate ข้อ 3 — คำตอบอ้างบรรทัดจริง | `& "$G\scripts\check-citations.ps1" -Repo $B -Answer notes\answer-M1.md -Min 6` |
+| 5 | ข้อ 15 — commit แรก (ระบุ path ห้าม `-A`) | `git -C $B add personal/identity-seed.md personal/how-i-decide-seed.md personal/week-shape.md` |
 | 6 | gate ข้อ 4 / ปิด session | `& "$G\scripts\check-remote.ps1" -Repo $B` |
 
 ## 3. ก่อนพูดว่า "เสร็จ" — เช็ค 3 อย่างนี้
 
 - [ ] **อ่าน diff แล้ว** — `git -C $B diff` และ `git -C $B status -sb`: ทุกไฟล์ที่เปลี่ยนคือไฟล์ที่คุณตั้งใจเปลี่ยน ไม่มี `notes/` หลุดเข้า commit
-- [ ] **เห็นบรรทัด gate เป็น `PASS`** ไม่ใช่แค่ exit 0 — ต้องอ่านออกเสียงได้: `PASS check-brain costs rows=` / `PASS check-citations` / `PASS check-remote upstream=origin/main`
+- [ ] **เห็นบรรทัด gate เป็น `PASS`** ไม่ใช่แค่ exit 0 — ต้องอ่านออกเสียงได้: `PASS check-brain` (seed 3 ไฟล์) / `PASS check-citations` / `PASS check-remote upstream=origin/main`
 - [ ] **push แล้ว** — `git -C $B push -u origin main` (ครั้งแรก) หรือ `git -C $B push`; `check-remote` ต้องขึ้น `PASS upstream=origin/main`
 
 ## 4. 3 ความพังที่เจอบ่อยที่สุด (ข้อ 5 ของ stage — คำสั่งปลดพร้อมรัน)
@@ -46,8 +46,8 @@ New-Item -ItemType Directory -Force $S | Out-Null
 ยังไม่มี commit หรือยังไม่ได้เปลี่ยนชื่อ branch
 
 ```powershell
-git -C $B add business/costs.md knowledge/agent-lessons.md
-git -C $B commit -m "seed(business): costs with units and sources"
+git -C $B add personal/identity-seed.md personal/how-i-decide-seed.md personal/week-shape.md
+git -C $B commit -m "seed(personal): identity, decisions, week shape"
 git -C $B branch -M main
 git -C $B push -u origin main
 ```
@@ -56,10 +56,10 @@ git -C $B push -u origin main
 agent อ้างบรรทัดที่ไม่มีจริง — รันซ้ำแล้วสั่ง agent ใหม่:
 
 ```powershell
-& "$G\scripts\check-citations.ps1" -Repo $B -Answer notes\answer-M1.md -Min 4 -RequireNumber
+& "$G\scripts\check-citations.ps1" -Repo $B -Answer notes\answer-M1.md -Min 6
 ```
 
-แล้วสั่ง agent: "เปิด `business/costs.md` จริงก่อนตอบ และคัดลอกตัวเลขจากบรรทัดที่อ้างมาวางในตารางด้วย"
+แล้วสั่ง agent: "เปิด `personal/how-i-decide-seed.md` จริงก่อนตอบ และคัดลอกประโยคจากบรรทัดที่อ้างมาวางในตารางด้วย"
 
 ## 5. ติดเกิน 45 นาที
 
