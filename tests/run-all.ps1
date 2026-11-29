@@ -6,7 +6,7 @@
 #   pwsh -NoProfile -File tests\run-all.ps1            # table + summary
 #   pwsh -NoProfile -File tests\run-all.ps1 -Verbose   # also stream child output
 #
-# Every path is derived from $PSScriptRoot. Nothing here touches C:\dev\cafe-brain.
+# Every path is derived from $PSScriptRoot. Nothing here touches C:\dev\second-brain.
 
 param([switch]$Verbose)
 

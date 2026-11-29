@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 # bootstrap.ps1 - machine setup only. ASCII-only by design (design 0.4 / A9).
-# Touches exactly three things: ExecutionPolicy CurrentUser, pwsh 7, %LOCALAPPDATA%\cafe-brain.
+# Touches exactly three things: ExecutionPolicy CurrentUser, pwsh 7, %LOCALAPPDATA%\second-brain.
 # Never creates or writes the guide repo ($G) or the shop repo ($B).
 
 [CmdletBinding()]
@@ -79,7 +79,7 @@ else {
 }
 
 # $S holds machine state only; it lives outside both repos on purpose.
-$S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$S = Join-Path $env:LOCALAPPDATA 'second-brain'
 try {
     if (-not (Test-Path -LiteralPath $S)) {
         New-Item -ItemType Directory -Force -Path $S | Out-Null

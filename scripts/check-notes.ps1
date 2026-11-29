@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-  [string]$Repo = 'C:\dev\cafe-brain',
+  [string]$Repo = 'C:\dev\second-brain',
   [string]$Guide = (Split-Path -Parent $PSScriptRoot),
   [Parameter(Mandatory)][string]$File,
   [Parameter(Mandatory)][string[]]$Need

@@ -7,8 +7,8 @@
 
 ```powershell
 $G = 'C:\dev\ai-workflow-guide'
-$B = 'C:\dev\cafe-brain'
-$S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$B = 'C:\dev\second-brain'
+$S = Join-Path $env:LOCALAPPDATA 'second-brain'
 ```
 
 `$S` ที่ไม่ประกาศ = ไฟล์ไปเกิดที่ `C:\guide-version.txt` แล้ว gate M1 ตกถาวรทั้งที่งานถูก. เปิด terminal ใหม่ = ประกาศใหม่
@@ -37,7 +37,7 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 
 ```powershell
 Remove-Item C:\guide-version.txt -ErrorAction SilentlyContinue
-$S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$S = Join-Path $env:LOCALAPPDATA 'second-brain'
 New-Item -ItemType Directory -Force $S | Out-Null
 (git -C $G rev-parse --short HEAD).Trim() | Set-Content "$S\guide-version.txt"
 ```

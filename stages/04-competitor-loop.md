@@ -18,8 +18,8 @@ cold-agent test: วางเฉพาะไฟล์นี้ใน session ใ
 
 ```powershell
 $G = 'C:\dev\ai-workflow-guide'
-$B = 'C:\dev\cafe-brain'
-$S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$B = 'C:\dev\second-brain'
+$S = Join-Path $env:LOCALAPPDATA 'second-brain'
 ```
 
 ```powershell
@@ -44,10 +44,10 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 0. `(2, S1)` ประกาศ 3 ตัวแปรในเชลล์นี้ซ้ำก่อนทำข้อถัดไป:
    ```powershell
    $G = 'C:\dev\ai-workflow-guide'
-   $B = 'C:\dev\cafe-brain'
-   $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+   $B = 'C:\dev\second-brain'
+   $S = Join-Path $env:LOCALAPPDATA 'second-brain'
    ```
-1. `(18, S1)` เลือก 2 ร้านในรัศมี 3 กม. (บอร์ดเกม/คาเฟ่) แล้ววางพรอมป์นี้ทั้งก้อนใน agent (คัดลอกจาก `$G\prompts\04-competitor-report.md`; agent เย็นอ่านได้แค่ไฟล์นี้ — **มันไม่เห็นตัวแปร `$G`/`$B` ในเชลล์ของคุณ** จึงต้องแทน placeholder 2 ตัวนี้ก่อนวาง: `{{GUIDE}}` = `C:\dev\ai-workflow-guide`, `{{REPO}}` = `C:\dev\cafe-brain`):
+1. `(18, S1)` เลือก 2 ร้านในรัศมี 3 กม. (บอร์ดเกม/คาเฟ่) แล้ววางพรอมป์นี้ทั้งก้อนใน agent (คัดลอกจาก `$G\prompts\04-competitor-report.md`; agent เย็นอ่านได้แค่ไฟล์นี้ — **มันไม่เห็นตัวแปร `$G`/`$B` ในเชลล์ของคุณ** จึงต้องแทน placeholder 2 ตัวนี้ก่อนวาง: `{{GUIDE}}` = `C:\dev\ai-workflow-guide`, `{{REPO}}` = `C:\dev\second-brain`):
 
    > # 04 · competitor report — 10 field ตายตัว + ที่มา
    >

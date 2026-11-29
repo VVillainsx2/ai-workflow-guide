@@ -18,7 +18,7 @@ Exit: 0 = healthy, 2 = flag written, 3 = PRECONDITION (state dir not bootstrappe
 #>
 [CmdletBinding()]
 param(
-  [string]$Repo = 'C:\dev\cafe-brain'
+  [string]$Repo = 'C:\dev\second-brain'
 )
 
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -26,7 +26,7 @@ $OutputEncoding = [Text.UTF8Encoding]::new($false)
 $PSDefaultParameterValues['*:Encoding'] = 'utf8NoBOM'
 $ErrorActionPreference = 'Stop'
 
-$S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$S = Join-Path $env:LOCALAPPDATA 'second-brain'
 $okFile = Join-Path $S 'last-success.txt'
 $runsFile = Join-Path $S 'runs.jsonl'
 $flag = Join-Path $Repo ('inbox\NEEDS-HUMAN-' + (Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) + '.md')

@@ -1,7 +1,7 @@
 ---
 stage: 3
 title: ตัวเลขที่กล้าใช้ตัดสินใจ
-boundary: agent แก้ความรู้เดิม และตัวเลขของมันไปถึงการตัดสินใจเรื่องเงิน
+boundary: agent แก้ความรู้เดิม และตัวเลขของมันไปถึงการตัดสินใจเรื่องเงิน (เมื่อมีธุรกิจ)
 prereq: [m1, m2]
 time_h: 2.9
 sessions: [90, 85]
@@ -18,8 +18,8 @@ cold-agent test: วางเฉพาะไฟล์นี้ใน session ใ
 
 ```powershell
 $G = 'C:\dev\ai-workflow-guide'
-$B = 'C:\dev\cafe-brain'
-$S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$B = 'C:\dev\second-brain'
+$S = Join-Path $env:LOCALAPPDATA 'second-brain'
 ```
 
 ```powershell
@@ -28,24 +28,27 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
 
 ต้องเห็นบรรทัดสุดท้าย `PASS check-machine profile=` นำหน้าด้วยค่า `full` (ไม่ใช่แค่ exit 0 — design §2.2 ข้อ 10)
 
-- สภาพที่ต้องมี: M1 + M2 ผ่าน — `business\costs.md` ≥12 แถว, `personal\` 3 ไฟล์, `AGENTS.md` v1, และ `notes\verify-M1.md` ที่ delta ≤1 บาท (ตัวเลข M1 คือฐานของทุกอย่างใน stage นี้)
-- ถ้าไม่ครบ: `costs.md` ไม่ครบ → M1 ข้อ 10; `verify-M1.md` ยังมี delta ใหญ่ → กลับไป M1 ข้อ 12 ก่อน (ตัดสินราคาด้วยตัวเลขที่ยังไม่ตรงคือการเดา); `personal\` ว่าง → M2 ข้อ 11
+- สภาพที่ต้องมี: M1 + M2 ผ่าน (`personal/` มี seed + 3 ไฟล์จาก grillme, `AGENTS.md` v1, `personal\private\` กัน git ได้)
+- **ประตูของ stage นี้คือ "ถ้ามีธุรกิจ"** — ร้านกาแฟ ร้านออนไลน์ ฟรีแลนซ์ หรืออะไรก็ได้ที่รับเงินและมีต้นทุน. ถ้ามี: เติม `business\` ให้ครบด้านล่างแล้วทำ M3 ทั้ง module. ถ้ายังไม่มี: ทำเฉพาะข้อ 1 ข้อ 7 (ตั้งคำถาม + reflect) แล้วจด `notes\no-business-yet.md` ไว้ว่าวันนี้ยังไม่มี — กลับมาทำ M3 เมื่อเริ่มมีรายรับ/ต้นทุนจริง **ห้ามสร้างตัวเลขธุรกิจปลอมเพื่อให้ stage ผ่าน**
+- ถ้ามีธุรกิจแล้วแต่ยังไม่ครบ: `business\costs.md` ไม่ครบ → ข้อ 3 (เติมแถวจริง); `personal\` ว่าง → M2 ข้อ 11; `AGENTS.md` ยังเป็น v0 → M2 ข้อ 1
 - กฎที่ต้องอ่านก่อนเริ่ม: **ตัวเลขที่ไปถึงลูกค้าหรือไปถึงการเปลี่ยนราคา ต้องมีสองแหล่ง** — กฎนี้ใช้ตลอดหลักสูตร ไม่ใช่แค่ stage นี้
+- ทำไมต้องมีตัวเลข: ตัวเลขคือสิ่งที่ทำให้ gate เหล่านี้ **falsifiable** — "ต้นทุนต่อหน่วยเท่าไร" ตอบผิดได้ แต่ "ฉันคิดว่าถูก" ตอบผิดไม่ได้. เมื่อมีธุรกิจแล้ว ห้ามข้าม module นี้ เพราะจะเหลือแต่คำตอบที่ตรวจไม่ได้
 
-## 1. ได้อะไรสัปดาห์นี้ (การกระทำกับร้าน, ไม่ใช่ความรู้)
+## 1. ได้อะไรสัปดาห์นี้ (การกระทำกับธุรกิจ — ถ้ามี)
 
 - คำตอบ 3 ข้อเรื่องกำไร/อันดับ/ราคา ที่ทุกตัวเลขมี `path:line` เปิดตามได้
 - ตัวเลข **หนึ่งตัว** ที่ผ่านกฎสองแหล่ง (`source_a` / `source_b` / `delta` + คำอธิบาย) — ตัวที่คุณจะใช้จริง
 - decision record 1 ไฟล์ที่มี `review_on:` = วันนี้ +30 และถูก commit — บันทึกที่บังคับให้คุณกลับมาทบทวน
 - `inbox/` ที่ไม่มีไฟล์ค้างเกิน 7 วัน
+- ถ้ายังไม่มีธุรกิจ: คำถาม 3 ข้อที่คุณจะตอบได้เมื่อมีของจริง + 1 บรรทัดว่าขาดอะไร
 
 ## 2. ทำอะไร (ขั้นตอนมีเลข + ป้าย (นาที, S#) ทุกข้อ + คำสั่ง/พรอมป์เต็ม + path เต็ม)
 
 0. `(2, S1)` ประกาศ 3 ตัวแปรในเชลล์นี้ซ้ำก่อนทำข้อถัดไป:
    ```powershell
    $G = 'C:\dev\ai-workflow-guide'
-   $B = 'C:\dev\cafe-brain'
-   $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+   $B = 'C:\dev\second-brain'
+   $S = Join-Path $env:LOCALAPPDATA 'second-brain'
    ```
 1. `(38, S1)` ถาม 3 คำถามด้วยพรอมป์นี้ — วางทั้งก้อนใน agent ที่ cwd = `$B` แล้ว **ให้ agent เขียนคำตอบเอง** เป็น `$B\notes\answer-M3-q1.md`, `answer-M3-q2.md`, `answer-M3-q3.md` (1 คำถาม = 1 ไฟล์; กติกาข้อ 5 ของพรอมป์อนุญาตเฉพาะ 3 ไฟล์นี้เท่านั้น, คำถามอยู่ในหัวข้อ `## คำถามชุด M3` แล้ว):
 
@@ -104,7 +107,7 @@ pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile full -Repo $B
    Select-String -LiteralPath "$B\business\costs.md" -Pattern $item -Encoding utf8 |
      Select-Object -First 1 | ForEach-Object { "source_a: business/costs.md:$($_.LineNumber)" }
    ```
-   ถ้าไม่พิมพ์อะไร = `$item` ไม่มีใน `costs.md` → เติมแถวจริงก่อน (M1 ข้อ 10) — เลขบรรทัดในไฟล์ของคุณอาจไม่ใช่ 12 อีกต่อไป
+   ถ้าไม่พิมพ์อะไร = `$item` ไม่มีใน `costs.md` → เติมแถวจริงก่อน (M1 ข้อ 10 ถ้าเคยทำ หรือเขียนแถวใหม่ใน `business\costs.md` เลย) — เลขบรรทัดในไฟล์ของคุณอาจไม่ใช่ 9 อีกต่อไป
 
    **ทาง (ก) มี POS/statement export:**
    ```powershell

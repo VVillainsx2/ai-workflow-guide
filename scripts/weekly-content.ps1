@@ -19,11 +19,11 @@ Exit codes:
   7 = draft too small (<200 bytes or fewer than 3 "## post N" blocks)
   9 = agent wrote NEEDS-DATA (data missing, nothing committed, no week counted)
 
-Machine state lives only under $env:LOCALAPPDATA\cafe-brain ($S).
+Machine state lives only under $env:LOCALAPPDATA\second-brain ($S).
 #>
 [CmdletBinding()]
 param(
-  [string]$Repo = 'C:\dev\cafe-brain',
+  [string]$Repo = 'C:\dev\second-brain',
   [string]$Guide = (Split-Path -Parent $PSScriptRoot),
   [ValidateSet('scheduled', 'manual')][string]$Trigger = 'scheduled',
   [switch]$DryRun,
@@ -35,7 +35,7 @@ $OutputEncoding = [Text.UTF8Encoding]::new($false)
 $PSDefaultParameterValues['*:Encoding'] = 'utf8NoBOM'
 $ErrorActionPreference = 'Stop'
 
-$S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$S = Join-Path $env:LOCALAPPDATA 'second-brain'
 $invariant = [Globalization.CultureInfo]::InvariantCulture   # th-TH would format years as 2569
 $stamp = (Get-Date).ToString('yyyy-MM-dd-HHmmss', $invariant)
 $start = Get-Date

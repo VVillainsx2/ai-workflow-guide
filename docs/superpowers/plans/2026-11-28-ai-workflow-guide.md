@@ -4,7 +4,7 @@
 
 **Goal:** Build the `ai-workflow-guide/` repo — a staged, self-serve guideline that takes a dev-competent, AI-news-blind cafe owner from installing Claude Code to a self-running weekly content loop with an agent-readable second brain.
 
-**Architecture:** Ladder of 8 stages (`stages/01..08`) over one spine repo (`cafe-brain`), each stage carrying the same 5-beat loop (brief → delegate → verify → file → reflect) and 3-part gate (ask-and-check / artifact / diagnostic). Support layers: `templates/` (schemas), `prompts/` (one file per job, with done-criteria inside), `scripts/` (PowerShell 7, exit codes, Thai-safe encoding), `HANDOFF.md` (mentor coaching).
+**Architecture:** Ladder of 8 stages (`stages/01..08`) over one spine repo (`second-brain`), each stage carrying the same 5-beat loop (brief → delegate → verify → file → reflect) and 3-part gate (ask-and-check / artifact / diagnostic). Support layers: `templates/` (schemas), `prompts/` (one file per job, with done-criteria inside), `scripts/` (PowerShell 7, exit codes, Thai-safe encoding), `HANDOFF.md` (mentor coaching).
 
 **Tech Stack:** Markdown (Thai prose, English paths/tech terms), PowerShell 7 (`pwsh`), PowerShell 5.1-compatible bootstrap script only, git, Claude Code CLI, `npx skills`.
 
@@ -27,7 +27,7 @@
 - A gate that can only pass if the learner fails first (e.g. "find an error agent made") → learner stuck forever. Caught by: gate rule 2 in `README.md` and stage 4's `## verify` block wording.
 - Automation that dies silently (no run, exit 0, empty draft) → learner mis-learns "AI can't do this". Caught by: 16-field log + `LastTaskResult` + `missed_weeks` in task 6.
 - Skill "installed" by name only, never resolved → nothing on disk but a confident claim. Caught by: locator chain + sha256 evidence in stage 2 gate.
-- Relative paths that break when the guide repo and `cafe-brain` sit in different folders. Caught by: every command uses an absolute `C:\dev\...` path or `..\ai-workflow-guide\...` from repo root.
+- Relative paths that break when the guide repo and `second-brain` sit in different folders. Caught by: every command uses an absolute `C:\dev\...` path or `..\ai-workflow-guide\...` from repo root.
 
 ---
 
@@ -72,7 +72,7 @@
 - [ ] **Step 2:** Verify 5.1 bootstrap: `powershell.exe -NoProfile -Command "& { .\scripts\check-machine.ps1 -Stage 1a }"` parses and runs without syntax error.
 - [ ] **Step 3:** Verify 7 scripts: `pwsh -NoProfile -Command "[void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path .\scripts\weekly-content.ps1),[ref]$null,[ref]$e); $e.Count"`
 - [ ] **Step 4:** Run `pwsh -NoProfile -File scripts\check-machine.ps1 -Stage 1a` on this machine; record output in `notes/tooling-log.md`.
-- [ ] **Step 5:** Scratch test `weekly-content.ps1` in `%TEMP%\cafe-brain-scratch` with a stub `claude` (no real API call, no touching user files); confirm exit codes 3 and 0 paths.
+- [ ] **Step 5:** Scratch test `weekly-content.ps1` in `%TEMP%\second-brain-scratch` with a stub `claude` (no real API call, no touching user files); confirm exit codes 3 and 0 paths.
 - [ ] **Step 6:** Commit `feat(scripts): machine check, tools check, smoke, weekly automation`.
 
 ### Task 5: Stages 01–02 (fully detailed)

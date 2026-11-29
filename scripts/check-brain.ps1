@@ -1,9 +1,9 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-  [string]$Repo = 'C:\dev\cafe-brain',
+  [string]$Repo = 'C:\dev\second-brain',
   [string]$Guide = (Split-Path -Parent $PSScriptRoot),
-  [ValidateSet('costs', 'personal', 'all')][string]$Rules = 'all'
+  [ValidateSet('costs', 'personal', 'private', 'all')][string]$Rules = 'all'
 )
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $PSDefaultParameterValues['*:Encoding'] = 'utf8NoBOM'
@@ -13,6 +13,7 @@ try {
 
   $costRows = 0; $costBad = 0
   $pFiles = 0; $pBad = 0
+  $prTracked = 0; $prBad = 0
 
   # costs: unit + source non-empty and price numeric, or the agent invented a number
   if ($Rules -in 'costs', 'all') {
@@ -58,7 +59,10 @@ try {
     $pDir = Join-Path $Repo 'personal'
     $files = @()
     if (Test-Path -LiteralPath $pDir) {
-      $files = @(Get-ChildItem -LiteralPath $pDir -Recurse -File -Filter '*.md' -Force | Sort-Object FullName)
+      # personal\private\ is fenced: never read it to grade the brain (owner-only content)
+      # week-plan.md is a generated 4-column table (graded by check-table), not a file of numbered facts
+      $files = @(Get-ChildItem -LiteralPath $pDir -Recurse -File -Filter '*.md' -Force |
+          Where-Object { $_.FullName -notmatch '\\private\\' -and $_.Name -ne 'week-plan.md' } | Sort-Object FullName)
     }
     if ($files.Count -eq 0) { 'FAIL check-brain personal\ has no .md files'; $pBad++ }
     foreach ($f in $files) {
@@ -72,8 +76,41 @@ try {
     }
   }
 
-  $totalBad = $costBad + $pBad
-  "costs rows=$costRows bad=$costBad | personal files=$pFiles bad=$pBad (rules=$Rules)"
+  # private: the fence is only real if git never tracks personal\private\ (force-add is the usual leak)
+  if ($Rules -in 'private', 'all') {
+    $git = Get-Command git -ErrorAction SilentlyContinue
+    $isRepo = $false
+    if ($git) {
+      & $git.Source -C $Repo rev-parse --git-dir 2>$null | Out-Null
+      $isRepo = ($LASTEXITCODE -eq 0)
+    }
+    if (-not $isRepo) {
+      if ($Rules -eq 'private') {
+        'PRECONDITION not a git repo: ' + $Repo
+        'FAIL PRECONDITION repo=' + $Repo
+        exit 3
+      }
+      'private skipped: not a git repo'
+    }
+    else {
+      $tracked = @(& $git.Source -C $Repo ls-files -- 'personal/private' 2>$null | Where-Object { $_.Trim() })
+      $prTracked = $tracked.Count
+      if ($prTracked -gt 0) {
+        foreach ($t in $tracked) { "FAIL check-brain $t is tracked by git -- personal/private must stay local" }
+        $prBad++
+      }
+    }
+  }
+
+  if ($Rules -eq 'private') {
+    "private tracked=$prTracked bad=$prBad"
+    if ($prBad -gt 0) { "FAIL check-brain $prBad problem(s)"; exit 1 }
+    'PASS check-brain private tracked=0'
+    exit 0
+  }
+
+  $totalBad = $costBad + $pBad + $prBad
+  "costs rows=$costRows bad=$costBad | personal files=$pFiles bad=$pBad | private tracked=$prTracked bad=$prBad (rules=$Rules)"
   if ($totalBad -gt 0) { "FAIL check-brain $totalBad problem(s)"; exit 1 }
   'PASS check-brain costs rows=' + $costRows + ' personal files=' + $pFiles
   exit 0

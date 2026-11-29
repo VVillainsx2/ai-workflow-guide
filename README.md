@@ -10,22 +10,22 @@ repo นี้คือ **ตัวสินค้า**: ไม่มีข้�
 | ตัวย่อ | path | คืออะไร | ขึ้น git? |
 | --- | --- | --- | --- |
 | `$G` | `C:\dev\ai-workflow-guide` | repo นี้ (หลักสูตร + สคริปต์ + template) | ใช่ |
-| `$B` | `C:\dev\cafe-brain` | repo ของร้าน (ข้อมูลจริงของเขา) — ไม่มี `scripts/` | ใช่ ยกเว้น `notes/` `scratch/` |
-| `$S` | `%LOCALAPPDATA%\cafe-brain` | state ของเครื่อง (heartbeat, log รอบรัน, `runs.jsonl`) | ไม่ (อยู่นอกรีโป) |
+| `$B` | `C:\dev\second-brain` | repo ของร้าน (ข้อมูลจริงของเขา) — ไม่มี `scripts/` | ใช่ ยกเว้น `notes/` `scratch/` |
+| `$S` | `%LOCALAPPDATA%\second-brain` | state ของเครื่อง (heartbeat, log รอบรัน, `runs.jsonl`) | ไม่ (อยู่นอกรีโป) |
 
 ```powershell
 $G = 'C:\dev\ai-workflow-guide'
-$B = 'C:\dev\cafe-brain'
-$S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$B = 'C:\dev\second-brain'
+$S = Join-Path $env:LOCALAPPDATA 'second-brain'
 ```
 
 ## ความคืบหน้า
 
 | module | boundary | artifact | gate | status |
 | --- | --- | --- | --- | --- |
-| M1 `stages/01-read-first-answer.md` | agent อ่านไฟล์ของร้าน | `$B\business\costs.md` ≥12 แถว + `notes\answer-M1.md` + `notes\verify-M1.md` | `check-machine -Profile full` · `check-brain -Rules costs` · `check-citations -RequireNumber` · `check-remote` | ☐ |
-| M2 `stages/02-write-inside-a-fence.md` | agent เขียนไฟล์ (commit เป็นของผม) | `$B\AGENTS.md` v1 + `personal\` 3 ไฟล์ + `business\suppliers.md` ที่ agent เขียน | `check-permissions` · `check-notes -Need A,B,C` · subject `feat(business): suppliers v1` | ☐ |
-| M3 `stages/03-trustworthy-numbers.md` | agent แก้ความรู้เดิม และตัวเลขไปถึงการตัดสินใจเรื่องเงิน | `$B\decisions\YYYY-MM-*.md` + `notes\verify-M3.md` (2 แหล่ง) | `check-citations` ×3 · `check-template` · `check-decisions` · `check-inbox` | ☐ |
+| M1 `stages/01-read-first-answer.md` | agent อ่านไฟล์ของคุณ | `$B\personal\` 3 ไฟล์ seed (คุณเขียนเอง) + `notes\answer-M1.md` + `notes\verify-M1.md`; `business\costs.md` เป็นโบนัสถ้ามีธุรกิจ | `check-machine -Profile full` · `check-brain -Rules personal` · `check-citations -Min 6` · `check-remote` | ☐ |
+| M2 `stages/02-write-inside-a-fence.md` | agent เขียนไฟล์ (commit เป็นของผม) | `$B\AGENTS.md` v1 (8 หมวด) + `personal\` 3 ไฟล์จาก grillme + รั้ว `personal\private\` + ไฟล์ที่ agent เขียน (`personal\week-plan.md`) | `check-permissions` · `check-notes -Need A,B,C` · subject `feat(personal): week plan v1` · `check-brain -Rules private` | ☐ |
+| M3 `stages/03-trustworthy-numbers.md` | agent แก้ความรู้เดิม และตัวเลขไปถึงการตัดสินใจเรื่องเงิน (ถ้ามีธุรกิจ) | `$B\decisions\YYYY-MM-*.md` + `notes\verify-M3.md` (2 แหล่ง) | `check-citations` ×3 · `check-template` · `check-decisions` · `check-inbox` | ☐ |
 | M4 `stages/04-competitor-loop.md` | agent เขียนประวัติ git | `$B\knowledge\competitors\` 2 ไฟล์ + 2 commit ที่ agent ทำ | `check-report -Rules fields` · subject `research(competitors):` · `check-remote` | ☐ |
 | M5 `stages/05-one-voice-skill.md` | agent ผลิตข้อความที่ลูกค้าเห็น ซ้ำได้ | `$B\skills\cafe-copywriter\SKILL.md` + `.claude\skills\` link + `content\published.md` | `check-skill` · `check-skill-link` · `check-copy` | ☐ |
 | M6 `stages/06-unattended.md` | agent รันตามเวลาโดยไม่มีคนดู | `$B\inbox\weekly-<stamp>.md` + `weekly-log-<stamp>.md` + `$S\runs.jsonl` | log `exit_code: 0` + `task_last_run` ตรง · `check-copy -Draft` · `check-notes -Need W1..W4` | ☐ |

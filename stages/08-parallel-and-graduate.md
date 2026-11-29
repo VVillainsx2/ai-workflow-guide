@@ -25,8 +25,8 @@ S3–S4 (120 นาที) เริ่มได้เมื่อ **มีร�
 
 ```powershell
 $G = 'C:\dev\ai-workflow-guide'
-$B = 'C:\dev\cafe-brain'
-$S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$B = 'C:\dev\second-brain'
+$S = Join-Path $env:LOCALAPPDATA 'second-brain'
 ```
 
 ```powershell
@@ -178,7 +178,7 @@ cite-rule: Which line states the rule for files that hold prices? Answer in Thai
 ## 5. ติดตรงไหน → คำสั่งปลด
 
 - agent หลายตัวเขียนไฟล์เดียวกัน (ไฟล์ถูกทับ/เนื้อหากระโดด) → ตรวจว่า prompt ระบุ path ของ agent ตัวเอง 1 path:
-  `git -C $B log --name-only -3` ต้องเห็น 1 commit = 1 ไฟล์; ถ้าไม่ ให้แยก worktree ต่อ agent (`git -C $B worktree add ..\cafe-brain-b -b post-b`)
+  `git -C $B log --name-only -3` ต้องเห็น 1 commit = 1 ไฟล์; ถ้าไม่ ให้แยก worktree ต่อ agent (`git -C $B worktree add ..\second-brain-b -b post-b`)
 - ขึ้น `SKIP 1 eligible` หรือ `FAIL gap 0 day(s)` จาก `check-runs` → กำลังนับรอบซ้อม: รอบที่กดรันด้วยมือในวันเดียวกันไม่ใช่สัปดาห์ —
   ตรวจ `Get-Content $S\runs.jsonl -Tail 3` แล้วรอจันทร์ถัดไป; ถ้าเห็น `outside window` ให้แก้ `-WakeToRun`/เครื่องต้องเสียบปลั๊ก
   หรือแก้ `$S\schedule.json` ให้ตรงกับ trigger ที่ลงทะเบียนจริง (ทั้งสองต้องตรงกัน ไม่ใช่แก้ข้างเดียว)

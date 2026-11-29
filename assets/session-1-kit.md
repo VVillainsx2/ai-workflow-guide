@@ -12,8 +12,8 @@
 
 ```powershell
 $G = 'C:\dev\ai-workflow-guide'
-$B = 'C:\dev\cafe-brain'
-$S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$B = 'C:\dev\second-brain'
+$S = Join-Path $env:LOCALAPPDATA 'second-brain'
 ```
 
 | # | ยืนยันอะไร | คำสั่งที่ให้เขาพิมพ์ | ต้องเห็นอะไร |
@@ -36,7 +36,7 @@ $S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 | 12–29 | ผู้เรียน | ข้อ 2 — bootstrap ด้วย PowerShell 5.1 + ตั้ง execution policy + สร้าง `$S` | ExecutionPolicy = `RemoteSigned` และ `$S\guide-version.txt` ที่มี sha ของ `$G` |
 | 29–39 | ผู้เรียน (mentor อ่าน FAIL ด้วยกัน) | ข้อ 3 — `pwsh -NoProfile -File "$G\scripts\check-machine.ps1" -Profile minimal` | บรรทัด `PASS check-machine profile=minimal` |
 | 39–49 | ผู้เรียน | ข้อ 4 — `npm i -g @anthropic-ai/claude-code` แล้ว `claude --version` | `claude --version` พิมพ์เลขเวอร์ชันออกมา |
-| 49–54 | ผู้เรียน | ข้อ 5 — `gh repo create cafe-brain --private --clone` | repo `cafe-brain` (private) บน GitHub + `$B` บนเครื่อง |
+| 49–54 | ผู้เรียน | ข้อ 5 — `gh repo create second-brain --private --clone` | repo `second-brain` (private) บน GitHub + `$B` บนเครื่อง |
 | 54–64 | ผู้เรียน | ข้อ 6 — `& "$G\scripts\setup.ps1" -Profile brain -Root $B` | 10 โฟลเดอร์ + `AGENTS.md` v0 + `PASS setup root=... folders=10 ... claude=1` |
 | 64–69 | ผู้เรียน | ข้อ 7 — `claude --help` เก็บเป็นสัญญา CLI ของเครื่องนี้ | `$B\notes\cli-contract.md` |
 | 69–80 | ผู้เรียน (mentor ดูว่าใบเสร็จอยู่ในมือ) | ข้อ 8 — seed 5 แถวใน `$B\business\costs.md` (`item` / `qty` / `unit` / `cost_thb` / `source`) | `costs.md` 5 แถว ที่ทุกแถวมี `source` |

@@ -15,7 +15,7 @@ Exit: 0 = PASS, 1 = FAIL, 3 = PRECONDITION (not a git repo / git missing).
 #>
 [CmdletBinding()]
 param(
-  [string]$Repo = 'C:\dev\cafe-brain',
+  [string]$Repo = 'C:\dev\second-brain',
   [string]$Remote = 'origin',
   [string]$Branch = 'main'
 )

@@ -14,7 +14,7 @@ Final line: PASS doctor next=<stage> | FAIL doctor <reason>
 #>
 [CmdletBinding()]
 param(
-    [string]$Repo = 'C:\dev\cafe-brain',
+    [string]$Repo = 'C:\dev\second-brain',
     [string]$Guide = (Split-Path -Parent $PSScriptRoot)
 )
 
@@ -24,7 +24,7 @@ $PSDefaultParameterValues['*:Encoding'] = 'utf8NoBOM'
 $ErrorActionPreference = 'Stop'
 
 try { $Guide = (Resolve-Path -LiteralPath $Guide).Path } catch { }
-$State = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$State = Join-Path $env:LOCALAPPDATA 'second-brain'
 $script:rows = [System.Collections.Generic.List[object]]::new()
 
 # One row per stage: Root picks the path root, Need is the artefact count that must exist.

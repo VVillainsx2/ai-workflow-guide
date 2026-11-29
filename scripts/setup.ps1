@@ -1,12 +1,13 @@
 #Requires -Version 7.0
-# setup.ps1 - creates the shop brain skeleton (design section 3, row setup.ps1).
+# setup.ps1 - creates the brain skeleton (design section 3, row setup.ps1).
+# also creates personal\private\ (gitignored privacy fence) - see check-brain.ps1 -Rules private.
 # Idempotent: existing files are kept unless -Force, so a later AGENTS.md v1 is never destroyed by accident.
 
 [CmdletBinding()]
 param(
     [ValidateSet('brain')]
     [string]$Profile = 'brain',
-    [string]$Root = 'C:\dev\cafe-brain',
+    [string]$Root = 'C:\dev\second-brain',
     [string]$Guide = (Split-Path -Parent $PSScriptRoot),
     [switch]$Force
 )
@@ -24,12 +25,17 @@ $folders = @(
 # .claude holds settings.json (M2 step 2); create it here so a re-run and a fresh clone both have it.
 $harnessDirs = @('.claude')
 
+# personal\private is the privacy fence: created, gitignored, never read unless the owner asks.
+# Deliberately outside $folders so the "10 folders" contract in check-machine stays stable.
+$privateDirs = @('personal\private')
+
 # Design section 3 names the first four entries; the rest of the header is the contract later gates read.
 $builtin = @{
     'gitignore'       = @(
         '# machine-local only: never committed (design 0.6)',
         'notes/',
         'scratch/',
+        'personal/private/',
         'inbox/weekly-log-*.md',
         'inbox/NEEDS-HUMAN-*.md',
         ''
@@ -106,6 +112,17 @@ foreach ($folder in $harnessDirs) {
     try {
         New-Item -ItemType Directory -Force -Path (Join-Path $Root $folder) | Out-Null
         Write-Host ('  [dir ] ' + $folder)
+    }
+    catch {
+        $errors.Add(('folder ' + $folder + ': ' + $_.Exception.Message))
+        Write-Host ('  [FAIL] ' + $folder + ' - ' + $_.Exception.Message)
+    }
+}
+
+foreach ($folder in $privateDirs) {
+    try {
+        New-Item -ItemType Directory -Force -Path (Join-Path $Root $folder) | Out-Null
+        Write-Host ('  [dir ] ' + $folder + ' (private)')
     }
     catch {
         $errors.Add(('folder ' + $folder + ': ' + $_.Exception.Message))

@@ -19,8 +19,8 @@ artifact: $G\scripts\check-machine.ps1 (repo มาถึงเครื่อ�
 
 ```powershell
 $G = 'C:\dev\ai-workflow-guide'
-$B = 'C:\dev\cafe-brain'
-$S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$B = 'C:\dev\second-brain'
+$S = Join-Path $env:LOCALAPPDATA 'second-brain'
 ```
 
 วันนี้ยังมีแค่ `$G` (ข้อ 2) — `$B` เกิดใน M1 ข้อ 5 และ `$S` เกิดใน M1 ข้อ 2 แต่ประกาศครบทั้งสามเพราะทุกไฟล์ stage ในหลักสูตรใช้ชุดเดียวกันนี้ และคำสั่งที่อ้าง `$S` โดยไม่ได้ประกาศจะเขียนไฟล์ลงรากรากของไดรฟ์ (`C:\guide-version.txt`)

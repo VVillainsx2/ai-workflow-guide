@@ -20,8 +20,8 @@ artifact: inbox/weekly-<stamp>.md + inbox/weekly-log-<stamp>.md + $S/runs.jsonl 
 
 ```powershell
 $G = 'C:\dev\ai-workflow-guide'
-$B = 'C:\dev\cafe-brain'
-$S = Join-Path $env:LOCALAPPDATA 'cafe-brain'
+$B = 'C:\dev\second-brain'
+$S = Join-Path $env:LOCALAPPDATA 'second-brain'
 ```
 
 ```powershell
@@ -123,6 +123,9 @@ if (Get-ScheduledTask -TaskName cafe-weekly -ErrorAction SilentlyContinue) { Tes
    Register-ScheduledTask -TaskName cafe-watchdog -Action $wdAction -Trigger $wdTrigger -Settings $set -Force
    (Get-ScheduledTask -TaskName cafe-weekly).Actions | Select-Object Execute, WorkingDirectory
    ```
+
+   `cafe-weekly` / `cafe-watchdog` เป็นแค่ label ของ scheduled task บนเครื่องนี้ (ไม่ผูกกับชื่อ repo) — ถ้าจะเปลี่ยนชื่อ ต้องแก้ `-TaskName` ทุกที่รวมข้อความ kill switch พร้อมกัน
+
    **ความปลอดภัย 3 ชั้นที่ต้องตั้งก่อนปล่อยให้มันรันเอง** (ชั้นแรกกันไม่ให้มันทำเกิน, ชั้นสองคือกติกาที่มันอ่าน, ชั้นสามคือทางถอยเมื่อสองชั้นแรกพลาด):
    - **allowedTools แคบ**: `weekly-content.ps1` เรียก agent ด้วย `--allowedTools 'Read,Write,Grep,Glob'` — **ไม่มี git และไม่มี bash**
      เพราะตัวห่อเท่านั้นที่แตะ git (`git add -- $rel` + commit message ตายตัว) automation จึงทำได้มากสุดคือเขียน draft ไฟล์เดียว
