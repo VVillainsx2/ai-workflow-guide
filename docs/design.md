@@ -209,9 +209,9 @@ artifact: inbox/weekly-<stamp>.md + inbox/weekly-log-<stamp>.md
 | `check-text.ps1` | `-Repo $B -Path <file> -Against <ref>` | เนื้อความ (หลัง normalize CRLF) **เท่ากับ** สำเนาใน git ref — จับ mojibake ที่ encoding ยังถูก; **ไม่มีสำเนาใน ref → exit 3 + `PRECONDITION`** (ไฟล์ใหม่หรือยังไม่ commit) ซึ่งต้องแยกจาก `FAIL` ที่แปลว่าข้อความต่างจริง | 0/3/1 |
 | `check-report.ps1` | `-Repo $B -File <path> -Rules fields\|confidence` | 10 field ครบ, ทุก field มี `source:` หรือ `not_found`, `accessed:` เป็นวันที่จริง; `## confidence` ≥3 แถว | 0/1 |
 | `check-proof.ps1` | `-Repo $B -Tool <name>` | `notes/tooling-log.md` มี 5 บรรทัดมีป้าย: `version:` `where:` `sha256:` `ran:` `negative:` | 0/1 |
-| `check-runs.ps1` | `-Repo $B -Consecutive <n>` | อ่าน `$S\runs.jsonl` + `$S\schedule.json`; **กรองก่อนนับ**: เอาเฉพาะแถว `trigger=scheduled`, `exit_code=0`, `commit_new: true`, `content_sha` ต่างจากแถวก่อนหน้า และ `started:` อยู่ในหน้าต่าง trigger (วันใน `days`, เริ่ม `start`, +`window_hours`) แล้วเอา `<n>` แถวสุดท้ายของชุดที่กรองแล้ว ต้องมี **ช่องว่างระหว่างวันที่ ≥`min_gap_days` (6) ต่อคู่** และ **ช่วงแรก→หลัง ≥12 วัน**; พิมพ์ตาราง + เหตุผลที่แถวถูกตัดออก; ไม่มีไฟล์/แถวไม่พอ → `SKIP` exit 3 (= ยังไม่ถึง ไม่ใช่ตก) | 0/3/1 |
-| `weekly-content.ps1` | `-Repo $B -Guide $G -Trigger scheduled\|manual [-DryRun] [-TaskName cafe-weekly]` | ตั้ง cwd ก่อนเรียก agent; เขียน draft ชื่อมี timestamp ถึงวินาที; **ตรวจ `NEEDS-DATA` marker ก่อน commit** (exit 9), **คำนวณ `content_sha` ของเนื้อ draft ที่ normalize แล้ว เทียบ `last-content-sha.txt`** (ซ้ำ = `duplicate: true` — ยัง commit ได้ แต่ `check-runs` ไม่นับ), **นับ `## post` ≥3** (ไม่ครบ = exit 7); บันทึก `started:`/`task_last_run:`/`task_last_result:`/`content_sha:`/`duplicate:` ลง log + `runs.jsonl`; `-DryRun` เขียนลง `scratch/` และไม่แตะ git/runs.jsonl | 0/2/3/4/5/6/7/9 |
-| `watchdog.ps1` | `-Repo $B` | 3 เงื่อนไข: ไม่เคยสำเร็จ / สำเร็จล่าสุดเก่า >7 วัน / **run scheduled ล่าสุดล้ม** → เขียน `NEEDS-HUMAN-*.md`; ปกติ → ลบ flag | 0/2/3 |
+| `check-runs.ps1` | `-Repo $B -Consecutive <n>` | อ่าน `$S\runs.jsonl` + `$S\schedule.json`; **กรองก่อนนับ**: เอาเฉพาะแถว `trigger=scheduled`, `exit_code=0`, `commit_new: true`, `content_sha` ต่างจากแถวก่อนหน้า และ `started:` อยู่ในหน้าต่าง trigger (วันใน `days`, เริ่ม `start`, +`window_hours`) แล้วเอา `<n>` แถวสุดท้ายของชุดที่กรองแล้ว ต้องมี **ช่องว่างระหว่างวันที่ ≥`min_gap_days` (6) ต่อคู่** และ **ช่วงแรก→หลัง ≥12 วัน**; **`started`/`date` ต้องรับทั้ง `[datetime]` (PS7 แปลงให้จาก `ConvertFrom-Json`) และ string — parse string ด้วย custom pattern `'yyyy-MM-ddTHH:mm:ss'` + `InvariantCulture` (ไม่ใช่ `'s'` ซึ่ง throw)**; พิมพ์ตาราง + เหตุผลที่แถวถูกตัดออก; ไม่มีไฟล์/แถวไม่พอ → `SKIP` exit 3 (= ยังไม่ถึง ไม่ใช่ตก) | 0/3/1 |
+| `weekly-content.ps1` | `-Repo $B -Guide $G -Trigger scheduled\|manual [-DryRun] [-TaskName cafe-weekly]` | ตั้ง cwd ก่อนเรียก agent; เขียน draft ชื่อมี timestamp ถึงวินาที (invariant — locale `th-TH` ให้ปี 2569); resolve `claude` ด้วย `-CommandType Application \| Select-Object -First 1` แล้ว cache ลง `claude-path.txt`; **ตรวจ `NEEDS-DATA` marker ก่อน commit** (exit 9), **คำนวณ `content_sha` ของเนื้อ draft ที่ normalize แล้ว เทียบ `last-content-sha.txt`** (ซ้ำ = `duplicate: true` — ยัง commit ได้ แต่ `check-runs` ไม่นับ), **นับ `## post` ≥3** (ไม่ครบ = exit 7 **และไม่ commit**, เหมือน `NEEDS-DATA`); บันทึก `started:`/`task_last_run:`/`task_last_result:`/`missed_weeks:`/`content_sha:`/`duplicate:` ลง log + `runs.jsonl` (`date:` เป็น invariant เสมอ); `-DryRun` เขียนลง `scratch/` และไม่แตะ git/runs.jsonl | 0/2/3/4/5/6/7/9 |
+| `watchdog.ps1` | `-Repo $B` | 3 เงื่อนไข: ไม่เคยสำเร็จ / สำเร็จล่าสุดเก่า >7 วัน / **run scheduled ล่าสุดล้ม** (หรือไม่มี `runs.jsonl` เลย) → เขียน `NEEDS-HUMAN-<yyyy-MM-dd>.md` (invariant); ปกติ → ลบ flag; `$S` ยังไม่มี → `PRECONDITION` exit 3 | 0/2/3 |
 | `smoke.ps1` | `-Repo $B -Guide $G` | canary 3 คำถาม + `check-citations` + 3 แถวท้าย `runs.jsonl` + `NEEDS-HUMAN-*` + `Get-ScheduledTaskInfo` ของ 2 task | 0/1 |
 | `check-tools.ps1` | `-Repo $B` | installed vs `npm view <pkg> version`; `claude --help` ใหม่ vs `notes/cli-contract.md` (`Compare-Object`) | 0/1 |
 
@@ -503,7 +503,8 @@ $head = (& git -C $Repo rev-parse --short HEAD | Out-String).Trim()
 $S    = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 $ok   = Join-Path $S 'last-success.txt'      # เขียนเฉพาะ run scheduled ที่ exit 0
 $runs = Join-Path $S 'runs.jsonl'
-$flag = Join-Path $Repo ('inbox\NEEDS-HUMAN-' + (Get-Date -Format 'yyyy-MM-dd') + '.md')
+# InvariantCulture เสมอ: เครื่อง locale th-TH จะได้ปี 2569 แล้วชื่อไฟล์ไม่ตรงกับที่เทสต์หา
+$flag = Join-Path $Repo ('inbox\NEEDS-HUMAN-' + (Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) + '.md')
 $why  = @()
 
 if (-not (Test-Path $ok)) {
@@ -514,14 +515,15 @@ if (-not (Test-Path $ok)) {
 }
 
 if (Test-Path $runs) {
-  $sched = @(Get-Content $runs -Encoding utf8 | ForEach-Object { $_ | ConvertFrom-Json } |
+  $sched = @(Get-Content $runs -Encoding utf8 | Where-Object { $_.Trim() } |
+             ForEach-Object { $_ | ConvertFrom-Json } |
              Where-Object { $_.trigger -eq 'scheduled' })
   $last = $sched | Select-Object -Last 1
   if ($last -and $last.exit_code -ne 0) {
     $why += "latest scheduled run failed: run_id=$($last.run_id) exit_code=$($last.exit_code)"
   }
-  $twoFail = @($sched | Select-Object -Last 2 | Where-Object { $_.exit_code -ne 0 })
-  if ($twoFail.Count -eq 2) { $why += 'two consecutive scheduled runs failed' }
+} else {
+  $why += 'no runs.jsonl - the wrapper never wrote a row'
 }
 
 if ($why.Count -gt 0) {
@@ -545,11 +547,13 @@ if (Test-Path $flag) { Remove-Item $flag -Force }   # flag เก่าต้อ
 
 ### 3.10 `weekly-content.ps1` — โค้ดเต็ม
 
-จุดที่ "ตัวอย่างทั่วไป" พลาดหกข้อ และทั้งหมดถูกแก้ในโค้ดนี้: **cwd ของ agent** (Task Scheduler เริ่มที่
-`C:\Windows\System32`), **prompt ที่ไม่มี path ร้าน** (แก้ด้วยเทมเพลต `{{REPO}}`/`{{OUT}}`),
+จุดที่ "ตัวอย่างทั่วไป" พลาดเก้าข้อ และทั้งหมดถูกแก้ในโค้ดนี้: **cwd ของ agent** (Task Scheduler เริ่มที่
+`C:\Windows\System32`), **prompt ที่ไม่มี path ร้าน** (แก้ด้วยเทมเพลต `{{REPO}}`/`{{OUT}}`/`{{STAMP}}`),
 **"ไม่มีอะไรให้ commit" ที่ถูกนับเป็นความสำเร็จ** (แก้ด้วย exit 6 + sha ใหม่), **"ข้อมูลไม่พอ" ที่ถูกนับเป็น draft**
 (แก้ด้วย exit 9 + ไม่ commit), **ชื่อไฟล์ที่มี timestamp ถูกใช้เป็นตัวชี้วัดว่า "มีของใหม่"** (แก้ด้วย `content_sha`
-ของเนื้อหา ไม่ใช่ชื่อไฟล์), และ **heartbeat ความสำเร็จแยกจาก heartbeat การรัน**
+ของเนื้อหา ไม่ใช่ชื่อไฟล์), **heartbeat ความสำเร็จแยกจาก heartbeat การรัน**, **draft ที่ไม่ครบ 3 บล็อกถูก commit ก่อนคืน exit 7**
+(แก้ด้วย `$skipCommit = $needsData -or $tooSmall`), **วันที่ตาม locale ไทยกลายเป็นปี 2569** (แก้ด้วย `InvariantCulture`),
+และ **`Get-Command claude` คืน array** (แก้ด้วย `-CommandType Application | Select-Object -First 1`)
 
 ```powershell
 #Requires -Version 7.0
@@ -568,7 +572,9 @@ $ErrorActionPreference                  = 'Stop'
 
 $S     = Join-Path $env:LOCALAPPDATA 'cafe-brain'
 New-Item -ItemType Directory -Force $S | Out-Null
-$stamp = Get-Date -Format 'yyyy-MM-dd-HHmmss'   # ถึงวินาที: รอบซ้ำในวันเดียวไม่ทับกัน
+$stamp = (Get-Date).ToString('yyyy-MM-dd-HHmmss', [Globalization.CultureInfo]::InvariantCulture)
+# ถึงวินาที: รอบซ้ำในวันเดียวไม่ทับกัน; invariant เพราะ locale th-TH ให้ปี 2569 ในชื่อไฟล์
+$runId = "$stamp-$([guid]::NewGuid().ToString('N').Substring(0,8))"
 
 if ($DryRun) {
   $outDir = Join-Path $Repo 'scratch'; $rel = "scratch/weekly-$stamp.md"
@@ -582,14 +588,24 @@ $out = Join-Path $Repo $rel
 $log = Join-Path $logDir "weekly-log-$stamp.md"
 
 $pathFile = Join-Path $S 'claude-path.txt'      # cache ครั้งแรก; อัปเดต node แล้ว path เปลี่ยน -> ลบไฟล์นี้
-if (-not (Test-Path $pathFile)) {
-  (Get-Command claude -CommandType Application -ErrorAction Stop).Source | Set-Content $pathFile
+$claudeExe = if (Test-Path $pathFile) { (Get-Content $pathFile -Raw).Trim() } else { '' }
+if (-not $claudeExe -or -not (Test-Path $claudeExe)) {
+  # Get-Command คืน "array" เมื่อมีทั้ง claude.cmd (npm shim) และ claude.exe -> ต้องเลือกตัวแรก
+  # ไม่งั้น $_.Source ของ array จะกลายเป็นหลาย path ต่อกัน = command line พัง
+  $found = @(Get-Command claude -CommandType Application -ErrorAction SilentlyContinue) | Select-Object -First 1
+  if (-not $found) { "PRECONDITION claude not on PATH and no valid $pathFile"; exit 3 }
+  $claudeExe = $found.Source
+  Set-Content $pathFile -Value $claudeExe
 }
-$claudeExe = (Get-Content $pathFile -Raw).Trim()
-if (-not (Test-Path $claudeExe)) { "FAIL claude missing at $claudeExe"; exit 1 }
 
-$raw    = Get-Content (Join-Path $Guide 'prompts\05-weekly-content.md') -Raw
-$prompt = $raw.Replace('{{REPO}}', $Repo).Replace('{{OUT}}', $out)
+$promptCandidates = @(
+  (Join-Path $Guide 'templates\weekly-content.prompt.md'),
+  (Join-Path $Guide 'prompts\05-weekly-content.md')
+)
+$promptFile = $promptCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $promptFile) { "PRECONDITION prompt template missing: $($promptCandidates[0])"; exit 3 }
+$raw    = Get-Content $promptFile -Raw -Encoding utf8
+$prompt = $raw.Replace('{{REPO}}', $Repo).Replace('{{OUT}}', $out).Replace('{{STAMP}}', $stamp)
 $allowed = 'Read,Write,Grep,Glob'               # ไม่มี git/bash: ตัวห่อเท่านั้นที่แตะ git
 
 $headBefore = (& git -C $Repo rev-parse HEAD 2>$null | Out-String).Trim()
@@ -597,11 +613,12 @@ $start = Get-Date
 
 # หลักฐานว่า run นี้ถูกบันทึกโดย Task Scheduler: LastRunTime ที่อ่าน ณ วินาทีนี้
 # ถ้ารันสคริปต์ด้วยมือ ค่านี้จะเป็นของรอบ scheduled ก่อนหน้า -> ต่างจาก started: มาก
-$taskLastRun = 'MISSING'; $taskLastResult = 'MISSING'
+$taskLastRun = 'MISSING'; $taskLastResult = 'MISSING'; $missedWeeks = 'MISSING'
 try {
   $ti = Get-ScheduledTaskInfo -TaskName $TaskName -ErrorAction Stop
   $taskLastRun    = $ti.LastRunTime.ToString('s')
   $taskLastResult = [string]$ti.LastTaskResult
+  $missedWeeks    = [string]$ti.NumberOfMissedRuns
 } catch { }
 $agentOut = ''; $agentExit = -1
 Push-Location $Repo                             # cwd ของ agent = repo ไม่ใช่ System32
@@ -609,6 +626,8 @@ try {
   $agentOut  = (& $claudeExe -p $prompt --permission-mode acceptEdits --allowedTools $allowed 2>&1 | Out-String)
   $agentExit = $LASTEXITCODE
 } finally { Pop-Location }
+# --version แยกออกมา: ถ้ามันล้ม ต้องไม่พา here-string ของ log ล่มไปด้วย
+try { $claudeVersion = ((& $claudeExe --version 2>&1 | Out-String).Trim() -split "`r?`n")[0] } catch { $claudeVersion = 'MISSING' }
 
 $draftExists = Test-Path $out
 $draftText   = if ($draftExists) { Get-Content $out -Raw -Encoding utf8 } else { '' }
@@ -633,7 +652,9 @@ $postCount   = ([regex]::Matches($draftText, '(?m)^## post \d')).Count
 $tooSmall    = $draftExists -and (($bytes -lt 200) -or ($postCount -lt 3))
 
 $gitAddExit = -1; $gitCommitExit = -1; $gitOut = ''; $headAfter = $headBefore
-$skipCommit = $needsData          # เฉพาะ NEEDS-DATA ที่ไม่ควร commit; เนื้อซ้ำยัง commit ได้ แต่ไม่ถูกนับสัปดาห์
+# ทั้ง NEEDS-DATA และ draft ที่ไม่ครบรูปห้ามเข้า repo: exit 7 ที่ยัง commit ไปแล้ว
+# คือ draft ครึ่ง ๆ ที่ไปนับเป็น "เนื้อหาก่อนหน้า" ของสัปดาห์ถัดไป
+$skipCommit = $needsData -or $tooSmall   # เนื้อซ้ำยัง commit ได้ แต่ไม่ถูกนับสัปดาห์
 if (-not $DryRun -and $draftExists -and -not $skipCommit) {
   Push-Location $Repo
   try {
@@ -653,7 +674,7 @@ $exitCode = if ($agentExit -ne 0) {2}          # agent ล้ม
             elseif ($tooSmall) {7}              # draft ไม่ครบรูป (<200 bytes หรือ <3 post)
             elseif ($gitAddExit -ne 0) {4}
             elseif ($gitCommitExit -ne 0) {5}
-            elseif (-not $commitNew) {6}        # git ไม่มีอะไรให้ commit
+            elseif (-not $DryRun -and -not $commitNew) {6}   # git ไม่มีอะไรให้ commit (DryRun ไม่เคย commit จึงต้องยกเว้น)
             else {0}                            # เนื้อซ้ำ (duplicate=True) ยัง exit 0 แต่ check-runs ไม่นับ
 
 # watchdog ของ watchdog: ตัวเฝ้าต้องมีชีวิตด้วย ไม่ใช่ตรวจแต่คนอื่น
@@ -661,14 +682,14 @@ $wdInfo = ''
 try { $wdInfo = (Get-ScheduledTaskInfo -TaskName cafe-watchdog).LastRunTime.ToString('s') } catch { $wdInfo = 'MISSING' }
 
 $header = @"
-run_id: $stamp-$(Get-Random)
+run_id: $runId
 started: $($start.ToString('s'))  finished: $((Get-Date).ToString('s'))
-duration_s: $([int]((Get-Date) - $start).TotalSeconds)  trigger: $Trigger  dry_run: $DryRun
-task_name: $TaskName  task_last_run: $taskLastRun  task_last_result: $taskLastResult
-pwsh: $($PSVersionTable.PSVersion)  claude: $(& $claudeExe --version)
+duration_s: $([int]((Get-Date) - $start).TotalSeconds)  trigger: $Trigger  dry_run: $($DryRun.IsPresent)
+task_name: $TaskName  task_last_run: $taskLastRun  task_last_result: $taskLastResult  missed_weeks: $missedWeeks
+pwsh: $($PSVersionTable.PSVersion)  claude: $claudeVersion
 claude_path: $claudeExe  repo: $Repo  guide: $Guide
 agent_exit: $agentExit  git_add_exit: $gitAddExit  git_commit_exit: $gitCommitExit
-head_before: $headBefore  head_after: $headAfter  commit_new: $commitNew
+commit_new: $commitNew  git_sha: $headAfter  head_before: $headBefore
 draft_file: $out  draft_exists: $draftExists  file_bytes: $bytes  exit_code: $exitCode
 post_count: $postCount  needs_data: $needsData  duplicate: $duplicate  content_sha: $contentSha  prev_sha: $prevSha
 watchdog_last_run: $wdInfo
@@ -676,10 +697,10 @@ watchdog_last_run: $wdInfo
 Set-Content $log -Value ($header + "`n--- git ---`n" + $gitOut + "`n--- agent ---`n" + $agentOut)
 
 if (-not $DryRun) {
-  [pscustomobject]@{ run_id="$stamp"; date=(Get-Date -Format 'yyyy-MM-dd')
+  [pscustomobject]@{ run_id=$runId; date=(Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
     started=$start.ToString('s'); trigger=$Trigger
     agent_exit=$agentExit; git_add_exit=$gitAddExit; git_commit_exit=$gitCommitExit
-    commit_new=$commitNew; head_after=$headAfter; exit_code=$exitCode; draft_exists=$draftExists
+    commit_new=$commitNew; git_sha=$headAfter; exit_code=$exitCode; draft_exists=$draftExists
     post_count=$postCount; needs_data=$needsData; duplicate=$duplicate; content_sha=$contentSha } |
     ConvertTo-Json -Compress | Add-Content (Join-Path $S 'runs.jsonl')
   Set-Content (Join-Path $S 'last-run.txt') -Value (Get-Date).ToString('o')
@@ -695,16 +716,22 @@ exit $exitCode
 
 **ห้ามเขียน `last-success.txt` เมื่อ exit ≠ 0** และ **ห้ามใช้ `git commit --allow-empty`** — commit ว่างที่ "สำเร็จ" คือวิธีที่ทำให้ automation ตายแล้วไม่มีใครรู้. `-DryRun` มีไว้ซ้อมกลไกโดยไม่แตะ git และไม่แตะ `runs.jsonl` (จึงไม่ทำให้การพิสูจน์ scheduled รอบจริงในวันเดียวกันเป็นโมฆะ).
 
+**กับดัก PowerShell สองข้อที่โค้ดข้างบนแก้ไว้ และห้ามถอดออก:**
+- **วันที่ทุกตัวต้อง `InvariantCulture`** — `Get-Date -Format 'yyyy-MM-dd'` บนเครื่อง locale `th-TH` คืนปี **2569** ไม่ใช่ 2026 ทั้งในชื่อไฟล์, `date:` ของ `runs.jsonl` และชื่อ flag ของ watchdog; ใช้ `(Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)` เสมอ
+- **`Get-Command claude` คืน array ได้** — ถ้าเครื่องมีทั้ง `claude.cmd` (npm shim) และ `claude.exe`, `(Get-Command claude).Source` ให้หลาย path ต่อกันแล้ว command line พังทั้งบรรทัด; ต้อง `-CommandType Application` + `Select-Object -First 1` (หรือกรอง `CommandType -eq 'Application'`) ก่อนใช้ `.Source` และเก็บผลลง `claude-path.txt`
+
+**`$skipCommit` ต้องครอบทั้ง `$needsData` และ `$tooSmall`** — draft ที่ไม่ครบ 3 บล็อกถูก commit ก่อนคืน exit 7 ได้ (ลำดับเดิม commit แล้วค่อยตัดสิน) และมันจะกลายเป็น "เนื้อหาก่อนหน้า" ที่ทำให้สัปดาห์ถัดไปถูกมองว่า duplicate; exit 7 คือ "ยังไม่พูดอะไร" ไม่ใช่ "พูดไม่ครบแล้วเก็บไว้"
+
 **ทุกแบบของ "ไม่สำเร็จ" ที่ต้องแยกออกจากกัน** (นี่คือความต่างระหว่าง "มันทำงาน" กับ "มันสำเร็จ"):
 
 | exit | ความหมาย | นับเป็นสัปดาห์ที่สำเร็จ? | ใครต้องลงมือ |
 | --- | --- | --- | --- |
 | 0 | มี draft ครบ 3 โพสต์ + commit ใหม่ — **ถ้าเนื้อซ้ำรอบก่อน จะยัง exit 0 แต่ `duplicate: true` และ `check-runs` ไม่นับสัปดาห์นั้น** | ใช่ (เว้นแต่ `duplicate: true`) | — |
 | 2 | agent ล้ม | ไม่ | อ่าน `--- agent ---` |
-| 3 | agent ไม่ได้เขียน draft | ไม่ | ตรวจ `{{OUT}}` + `Write` ใน allowedTools |
+| 3 | PRECONDITION ขาด (repo/prompt/claude path) หรือ agent ไม่ได้เขียน draft | ไม่ | ตรวจ `{{OUT}}` + `Write` ใน allowedTools, `claude-path.txt` |
 | 4/5 | git add/commit ล้ม | ไม่ | อ่าน `--- git ---` |
-| 6 | git ไม่มีอะไรให้ commit | ไม่ | ตรวจ `head_before/head_after` |
-| 7 | draft ไม่ครบรูป (<200 bytes หรือ `## post` <3) | ไม่ | เติม `business/` หรือลด scope |
+| 6 | git ไม่มีอะไรให้ commit | ไม่ | ตรวจ `head_before/git_sha` |
+| 7 | draft ไม่ครบรูป (<200 bytes หรือ `## post` <3) | ไม่ (ไม่ commit) | เติม `business/` หรือลด scope |
 | 9 | `NEEDS-DATA` (ข้อมูลไม่พอ) | ไม่ (ไม่ commit) | เติมข้อมูลที่ agent ขอ แล้วรันมือ |
 
 ### 3.11 `check-copy.ps1` — โค้ดเต็ม
@@ -877,8 +904,13 @@ $runs  = Join-Path $S 'runs.jsonl'
 $sched = Join-Path $S 'schedule.json'
 if (-not (Test-Path $runs))  { "SKIP no run recorded yet ($runs)"; exit 3 }
 if (-not (Test-Path $sched)) { "FAIL missing schedule.json — run the registration snippet in M6 step 5"; exit 1 }
-$cfg  = Get-Content $sched -Raw -Encoding utf8 | ConvertFrom-Json
-$days = @($cfg.days); $startAt = [TimeSpan]::Parse([string]$cfg.start); $winH = [int]$cfg.window_hours
+try {
+  $cfg  = Get-Content $sched -Raw -Encoding utf8 | ConvertFrom-Json
+  $days = @($cfg.days); $startAt = [TimeSpan]::Parse([string]$cfg.start); $winH = [int]$cfg.window_hours
+  if ($days.Count -eq 0 -or $winH -le 0) { throw 'days/window_hours empty' }
+} catch {
+  "FAIL cannot read $sched : $($_.Exception.Message)"; exit 1
+}
 
 function Get-WindowStart([datetime]$d) {
   for ($i = 0; $i -lt 8; $i++) {
@@ -888,6 +920,19 @@ function Get-WindowStart([datetime]$d) {
   return $null
 }
 
+# ConvertFrom-Json แปลง ISO string เป็น [datetime] ให้เองบน PS7 — โค้ดที่สมมติว่า $o.started
+# เป็น string จะได้ [string]$datetime (มี locale/รูปแบบอื่น) แล้วแถวนั้นถูกทิ้งเงียบ ๆ ทั้งแถว
+# (และ 's' เป็น standard specifier ไม่ใช่ custom format: ParseExact(...,'s',...) throw ทุกครั้ง)
+$inv = [Globalization.CultureInfo]::InvariantCulture
+function ConvertTo-Started([object]$v) {
+  if ($v -is [datetime]) { return $v }
+  return [datetime]::ParseExact([string]$v, 'yyyy-MM-ddTHH:mm:ss', $inv)
+}
+function ConvertTo-RunDate([object]$v) {
+  if ($v -is [datetime]) { return $v.Date }
+  return [datetime]::ParseExact([string]$v, 'yyyy-MM-dd', $inv)
+}
+
 $all = @()
 foreach ($l in (Get-Content $runs -Encoding utf8)) {
   if (-not $l.Trim()) { continue }
@@ -895,6 +940,7 @@ foreach ($l in (Get-Content $runs -Encoding utf8)) {
   catch { "FAIL runs.jsonl has a line that is not JSON: $l"; exit 1 }
 }
 $eligible = @(); $prevSha = ''
+"window: days=$($days -join ',') start=$($cfg.start) window_hours=$winH  gap>=$MinGapDays span>=$MinSpanDays need=$Consecutive"
 "run_id                      started              date        exit  verdict"
 foreach ($o in $all) {
   $why = ''
@@ -906,16 +952,20 @@ foreach ($o in $all) {
   elseif ($o.content_sha -eq $prevSha)  { $why = 'duplicate content' }
   elseif (-not $o.started)              { $why = 'no started field' }
   else {
-    $st = [datetime]::ParseExact([string]$o.started,'s',$null)
-    $w  = Get-WindowStart $st
-    if (-not $w) { $why = 'no trigger window' }
-    else {
-      $off = ($st - $w).TotalHours
-      if ($off -lt 0 -or $off -gt $winH) { $why = "outside window ({0:N1}h after {1})" -f $off, $w.ToString('s') }
+    try { $st = ConvertTo-Started $o.started } catch { $st = $null; $why = 'started is not parseable' }
+    if (-not $why) {
+      $w = Get-WindowStart $st
+      if (-not $w) { $why = 'no trigger window' }
+      else {
+        $off = ($st - $w).TotalHours
+        if ($off -lt 0 -or $off -gt $winH) { $why = "outside window ({0:N1}h after {1})" -f $off, $w.ToString('s') }
+      }
     }
   }
   if ($o.content_sha) { $prevSha = $o.content_sha }
-  "  {0,-26} {1,-20} {2,-11} {3,-4} {4}" -f $o.run_id, $o.started, $o.date, $o.exit_code,
+  $startedText = try { (ConvertTo-Started $o.started).ToString('yyyy-MM-ddTHH:mm:ss', $inv) } catch { [string]$o.started }
+  $dateText    = try { (ConvertTo-RunDate $o.date).ToString('yyyy-MM-dd', $inv) } catch { [string]$o.date }
+  "  {0,-26} {1,-20} {2,-11} {3,-4} {4}" -f $o.run_id, $startedText, $dateText, $o.exit_code,
     $(if ($why) { "skip: $why" } else { 'counted' })
   if (-not $why) { $eligible += $o }
 }
@@ -927,17 +977,19 @@ if ($eligible.Count -lt $Consecutive) {
 $last = @($eligible | Select-Object -Last $Consecutive)
 $bad  = 0
 for ($k = 1; $k -lt $last.Count; $k++) {
-  $g = ([datetime]::ParseExact($last[$k].date,'yyyy-MM-dd',$null) -
-        [datetime]::ParseExact($last[$k-1].date,'yyyy-MM-dd',$null)).Days
-  if ($g -lt $MinGapDays) { "FAIL gap $g day(s) between $($last[$k-1].date) and $($last[$k].date) < $MinGapDays"; $bad++ }
+  $g = ((ConvertTo-RunDate $last[$k].date) - (ConvertTo-RunDate $last[$k-1].date)).Days
+  if ($g -lt $MinGapDays) { "FAIL gap $g day(s) between $((ConvertTo-RunDate $last[$k-1].date).ToString('yyyy-MM-dd', $inv)) and $((ConvertTo-RunDate $last[$k].date).ToString('yyyy-MM-dd', $inv)) < $MinGapDays"; $bad++ }
 }
-$span = ([datetime]::ParseExact($last[-1].date,'yyyy-MM-dd',$null) -
-         [datetime]::ParseExact($last[0].date,'yyyy-MM-dd',$null)).Days
+$span = ((ConvertTo-RunDate $last[-1].date) - (ConvertTo-RunDate $last[0].date)).Days
 if ($span -lt $MinSpanDays) { "FAIL span $span day(s) < $MinSpanDays — this is not $Consecutive consecutive weeks"; $bad++ }
-foreach ($o in $last) { "counted: $($o.date) started=$($o.started) sha=$($o.content_sha)" }
+foreach ($o in $last) { "counted: $((ConvertTo-RunDate $o.date).ToString('yyyy-MM-dd', $inv)) started=$((ConvertTo-Started $o.started).ToString('yyyy-MM-ddTHH:mm:ss', $inv)) sha=$($o.content_sha)" }
 if ($bad) { "FAIL $bad gap/span problem(s)"; exit 1 }
 "PASS consecutive=$Consecutive gap>=$MinGapDays span=$span" ; exit 0
 ```
+
+**สองกับดักที่ทำให้ทุกแถวถูกลบทิ้งเงียบ ๆ (`discarded=N counted=0` ทั้งที่ข้อมูลครบ):**
+- `ConvertFrom-Json` บน PowerShell 7 แปลง `"started": "2026-11-02T08:00:11"` เป็น `[datetime]` ให้เอง — โค้ดที่ `[string]$o.started` แล้ว parse จะได้รูปแบบตาม locale; `ConvertTo-Started` ต้องรับ **ทั้ง `[datetime]` และ string** (`if ($v -is [datetime]) { return $v }`)
+- `[datetime]::ParseExact($s,'s',$null)` **throw ทุกครั้ง** เพราะ `'s'` คือ standard format specifier ไม่ใช่ custom pattern; custom pattern ที่ต้องการคือ `'yyyy-MM-ddTHH:mm:ss'` และส่ง `InvariantCulture` เข้าไปเป็น provider (ไม่ใช่ `$null`) เพื่อไม่ให้ปี พ.ศ. ปนเข้ามา
 
 **สิ่งที่ gate นี้ยืนยัน และสิ่งที่ไม่ยืนยัน (เขียนไว้บนหัวไฟล์):** ยืนยันว่า "มี run ที่ถูกบันทึกโดย scheduler สำเร็จ 3 ครั้ง ห่างกันอย่างน้อย 6 วัน เริ่มในหน้าต่างของ trigger และแต่ละครั้งผลิตเนื้อหาใหม่". ไม่ยืนยันว่า "ไม่มีใครกดปุ่ม" — การกด `Start-ScheduledTask` ในหน้าต่างวันจันทร์สามสัปดาห์ติดมีต้นทุนสูงกว่าการปล่อยให้มันรันเองและไม่ให้อะไรเพิ่ม เขียนตรง ๆ ดีกว่าอ้างว่า unforgeable. และเพราะแถวจากการซ้อมใน M6 (วันธรรมดา เวลาทำงาน) ถูกกรองออกด้วยหน้าต่างเวลา **การซ้อมจึงไม่ถูกนับเป็นการบ้านครึ่งทาง** — เขาต้องรอ 3 จังหวัดของวันจันทร์จริง ๆ
 
@@ -1033,7 +1085,7 @@ if ($bad) { "FAIL $bad gap/span problem(s)"; exit 1 }
 
 **ติดตรงไหน → ปลด**
 - `gh repo clone` ปฏิเสธ → ยังไม่ล็อกอิน: `gh auth status` แล้ว `gh auth login --web`; ถ้า mentor ยังไม่ให้สิทธิ์ใช้ทาง zip ในข้อ 1
-- `bootstrap` แล้ว `pwsh: command not found` → ปิด terminal เปิดใหม่; ยังไม่ได้ → `& "C:\Program Files\PowerShell\7\pwsh.exe" -v`
+- `bootstrap` แล้ว `pwsh: command not found` → ปิด terminal เปิดใหม่; ยังไม่ได้ → ปิด/เปิด Windows Terminal ใหม่ทั้งหน้าต่างแล้ว `(Get-Command pwsh).Source` (Windows 11 หลายเครื่องได้ path ใต้ `...\WindowsApps\...` ไม่ใช่ `C:\Program Files\PowerShell\7`) — ถ้า `Get-Command pwsh` ยังว่าง ให้ติดตั้งใหม่ด้วย `winget install Microsoft.PowerShell`
 - `check-machine` ขึ้น `FAIL ... ExecutionPolicy` → รัน `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force` แล้วรัน `check-machine` ซ้ำ; ถ้าเป็น GPO ให้ใช้ `pwsh -File ...` แทน `&`
 - `Test-Path "$S\guide-version.txt"` ได้ False หรือไฟล์โผล่ที่ `C:\guide-version.txt` → คุณข้ามข้อ 0 (ไม่ได้ประกาศ `$S`): `Remove-Item C:\guide-version.txt -ErrorAction SilentlyContinue` แล้วประกาศ `$S` และรันสองบรรทัดในข้อ 2 ซ้ำ
 - ไทยออกมาเป็น `?` ตอนรันสคริปต์ → console decode ไม่ใช่ไฟล์เสีย: สคริปต์ตั้ง `[Console]::OutputEncoding` แล้ว; ถ้ายัง ให้ `chcp 65001` **เพื่อดูอาการเท่านั้น** (ห้ามใช้เป็นวิธีแก้)
@@ -1081,7 +1133,7 @@ if ($bad) { "FAIL $bad gap/span problem(s)"; exit 1 }
    git -C $B diff
    git -C $B restore .
    $por = (git -C $B status --porcelain | Measure-Object).Count
-   Add-Content "$B\notes\walls.md" -Value "git restore . -> status --porcelain lines=$por ($(Get-Date -f yyyy-MM-dd))"
+   Add-Content "$B\notes\walls.md" -Value "git restore . -> status --porcelain lines=$por ($((Get-Date).ToString('yyyy-MM-dd',[Globalization.CultureInfo]::InvariantCulture)))"
    git -C $B switch main
    git -C $B branch -D try/drill
    Get-Content "$B\notes\walls.md"        # ต้องมีบรรทัดที่ลงท้ายด้วย lines=0
@@ -1284,14 +1336,21 @@ if ($bad) { "FAIL $bad gap/span problem(s)"; exit 1 }
      ConvertTo-Json | Set-Content "$S\schedule.json" -Encoding utf8NoBOM
    Get-Content "$S\schedule.json" -Raw        # {"days":["Monday"],"start":"08:00","window_hours":26}
 
-   $action  = New-ScheduledTaskAction -Execute 'C:\Program Files\PowerShell\7\pwsh.exe' -WorkingDirectory $wd `
+   # 2) หา pwsh ตัวจริงบนเครื่องนี้ — ห้าม hardcode C:\Program Files\PowerShell\7\pwsh.exe
+   #    Windows 11 หลายเครื่องติดตั้งเป็น Store/MSIX อยู่ใต้ ...\WindowsApps\... แล้ว path นั้นไม่มีจริง
+   #    (Register-ScheduledTask ยอมรับ path ที่ไม่มี แต่ task จะล้มตอนรัน) -> resolve ครั้งเดียวแล้วเก็บไว้ใช้ทั้งสอง task
+   $pwshExe = (Get-Command pwsh -CommandType Application | Select-Object -First 1).Source
+   Test-Path $pwshExe                                                         # ต้อง True
+   $pwshExe | Set-Content "$S\pwsh-path.txt" -Encoding utf8NoBOM              # audit: เก็บว่าใช้ตัวไหน
+
+   $action  = New-ScheduledTaskAction -Execute $pwshExe -WorkingDirectory $wd `
                 -Argument '-NoProfile -ExecutionPolicy Bypass -File "C:\dev\ai-workflow-guide\scripts\weekly-content.ps1" -Repo "C:\dev\cafe-brain" -Guide "C:\dev\ai-workflow-guide" -Trigger scheduled'
    $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday -At 8:00am
    $set     = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun `
                 -ExecutionTimeLimit (New-TimeSpan -Minutes 20) -MultipleInstances IgnoreNew
    Register-ScheduledTask -TaskName cafe-weekly -Action $action -Trigger $trigger -Settings $set -Force
 
-   $wdAction  = New-ScheduledTaskAction -Execute 'C:\Program Files\PowerShell\7\pwsh.exe' -WorkingDirectory $wd `
+   $wdAction  = New-ScheduledTaskAction -Execute $pwshExe -WorkingDirectory $wd `
                   -Argument '-NoProfile -ExecutionPolicy Bypass -File "C:\dev\ai-workflow-guide\scripts\watchdog.ps1" -Repo "C:\dev\cafe-brain"'
    $wdTrigger = New-ScheduledTaskTrigger -Daily -At 9:00am
    Register-ScheduledTask -TaskName cafe-watchdog -Action $wdAction -Trigger $wdTrigger -Settings $set -Force
@@ -1324,7 +1383,7 @@ if ($bad) { "FAIL $bad gap/span problem(s)"; exit 1 }
      Get-Content $now -TotalCount 12        # ต้องเห็น exit_code: 0 และ commit_new: True
      Start-ScheduledTask -TaskName cafe-watchdog; Start-Sleep 20
      & "$G\scripts\watchdog.ps1" -Repo $B; $LASTEXITCODE   # ต้อง 0
-     Test-Path "$B\inbox\NEEDS-HUMAN-$(Get-Date -f yyyy-MM-dd).md"   # ต้อง False
+     Test-Path "$B\inbox\NEEDS-HUMAN-$((Get-Date).ToString('yyyy-MM-dd',[Globalization.CultureInfo]::InvariantCulture)).md"   # ต้อง False
      ```
    - **(c) สภาพปกติยืนยันซ้ำ:** `& "$G\scripts\watchdog.ps1" -Repo $B; $LASTEXITCODE` = 0 และ `& "$G\scripts\check-runs.ps1" -Repo $B -Consecutive 1; $LASTEXITCODE` = **3 (`SKIP`)** — ถูกต้องแล้ว เพราะรอบที่รันวันนี้อยู่นอกหน้าต่าง `schedule.json`; รอบแรกที่จะถูกนับคือวันจันทร์ 08:00 จริง
    - เขียนทั้ง 4 เคสลง `knowledge\agent-lessons.md` ตามรูปแบบ §3.1 ด้วยชื่อ `drill W1` … `drill W4`
@@ -1408,7 +1467,7 @@ if ($bad) { "FAIL $bad gap/span problem(s)"; exit 1 }
 6. `(25, S2)` **D2 ลบไฟล์:** agent ลบไฟล์ใน branch → `git -C $B restore <path>` → `git status --porcelain` ว่าง. บทเรียน: กำแพงจริงคือ git ไม่ใช่ permission rule
 7. `(25, S2)` **D3 commit เสีย:** `git reset --soft HEAD~1` (เก็บงาน) vs `git revert <sha>` (เก็บประวัติ) — เลือกให้ถูกและอธิบาย 1 บรรทัด
 8. `(25, S3)` **D4 secret:** สร้าง key ปลอม `sk-test-...` ใน branch ที่ไม่ push → ลบบรรทัด + `git commit --amend` + `git branch -D` → `git grep 'sk-test-' $(git rev-list --all)` ต้องว่าง. บทเรียน: **rotate ก่อน เขียนประวัติทีหลัง**
-9. `(10, S3)` **D5 upgrade ทำพัง (อ่าน+ทำ):** `git tag pre-upgrade-$(Get-Date -f yyyy-MM-dd)` ก่อนอัปเกรดทุกครั้ง; ถอยด้วยการติดตั้ง version เดิม ไม่ใช่แก้ config มั่ว
+9. `(10, S3)` **D5 upgrade ทำพัง (อ่าน+ทำ):** `git tag pre-upgrade-$((Get-Date).ToString('yyyy-MM-dd',[Globalization.CultureInfo]::InvariantCulture))` ก่อนอัปเกรดทุกครั้ง; ถอยด้วยการติดตั้ง version เดิม ไม่ใช่แก้ config มั่ว
 10. `(15, S3)` เขียน `$B\notes\runbook.md` — 5 อาการที่เจอ/อาจเจอ → 1 คำสั่งแรกที่ต้องรัน (นี่คือของที่คนซื้อ guideline ขาดไม่ได้ที่สุด และมันเป็นไฟล์ของร้าน ไม่ใช่ของสินค้า)
 11. `(15, S3)` เขียน D1–D4 ลง `knowledge\agent-lessons.md` ตามรูปแบบ §3.1 + รัน `check-encoding` + `check-text` ปิดท้ายให้เขียวทั้งคู่ แล้ว commit (`git -C $B add knowledge` — `notes/` ถูก ignore จึงไม่เข้า) + `git -C $B push`
 
@@ -1451,7 +1510,7 @@ if ($bad) { "FAIL $bad gap/span problem(s)"; exit 1 }
    ```powershell
    New-Item -ItemType Directory -Force "$B\product" | Out-Null
    Set-Content "$B\product\PRODUCT-NOTES.md" -Encoding utf8NoBOM -Value @(
-     '# PRODUCT-NOTES', "created: $((Get-Date).ToString('yyyy-MM-dd'))",
+     '# PRODUCT-NOTES', "created: $((Get-Date).ToString('yyyy-MM-dd',[Globalization.CultureInfo]::InvariantCulture))",
      'friction:', 'needs-example:', 'cut:')
    ```
    แล้วให้ agent เติม 3 หัวข้อจากที่เขาเล่า (ตัวไฟล์ต้องมีจริงก่อน — agent เขียนไฟล์ในโฟลเดอร์ที่ไม่มีไม่ได้)

@@ -62,5 +62,9 @@ agent ที่เย็นสนิทอ่านได้แค่ **ไฟ�
 
 ## Changelog
 
+- **v0.5 (2026-11-29)** — `tests/` 42 เคสพิสูจน์สคริปต์ทั้งชุด · `stages/00-start-here.md` · `scripts/doctor.ps1` · `DEFECTS.md` · `assets/M1-cheatsheet.md` · back-port 6 จุดบกพร่องลง `docs/design.md` + `docs/design-corrections.md`
+- **v0.4 (2026-11-29)** — cold-agent test รอบ 2: แก้ gate ที่ผ่านไม่ได้ใน M6/M8, drill ที่ทำไม่ได้จริง, `published.md` เหลือ 4 คอลัมน์เดียวกับ `setup.ps1`
+- **v0.3 (2026-11-29)** — cold-agent test รอบ 1: ปิด 30 defect ใน M1–M8 (producer ผิด, path ข้ามราก, ตัวแปรตายข้าม session, gate ที่ขัดกับขั้นตอน)
+
 - **v0.2 (2026-11-29)** — เพิ่ม `README.md` (หน้านี้), `HANDOFF.md` (คู่มือ mentor 8 module), `appendix-A-coding-with-agents.md` (ไม่บังคับ) และ `assets/prerequisite-graph.md`
 - **v0.1** — โครง 8 stage แบบ ladder (brief → delegate → verify → file → reflect วนซ้ำ). เก็บไว้ที่ `docs/design-v1-ladder.md` เพื่อเทียบว่าทำไมถูกแทนที่ — ไม่ใช่หลักสูตรที่ใช้แล้ว

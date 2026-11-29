@@ -3,7 +3,9 @@
 param(
   [string]$Repo = 'C:\dev\cafe-brain',
   [string]$Guide = (Split-Path -Parent $PSScriptRoot),
-  [Parameter(Mandatory)][string]$Path
+  [Parameter(Mandatory)][string]$Path,
+  # test fixtures are deliberately broken; scanning them would always fail
+  [string[]]$Exclude = @('tests', '.arena')
 )
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $PSDefaultParameterValues['*:Encoding'] = 'utf8NoBOM'
@@ -18,7 +20,13 @@ try {
 
   $strict = [Text.UTF8Encoding]::new($false, $true)
   $files = @(Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.md' -Force |
-             Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' })
+             Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' } |
+             Where-Object {
+               $rel = $_.FullName.Substring($root.Length).TrimStart('\', '/')
+               $skip = $false
+               foreach ($x in $Exclude) { if ($rel -like "$x\*" -or $rel -like "$x/*" -or $rel -eq $x) { $skip = $true } }
+               -not $skip
+             })
   $bad = 0
 
   foreach ($f in $files) {
